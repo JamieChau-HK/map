@@ -26,7 +26,7 @@
 <header>
   <h1>City Cultures: Hong Kong 城市文化地圖</h1>
   <div class="filters">
-    <label>District 地區<select id="districtFilter"></select></label>
+    <label>Neighbourhood 社區<select id="districtFilter"></select></label>
     <label>Theme 主題<select id="themeFilter"></select></label>
     <span id="count"></span>
   </div>
@@ -94,7 +94,7 @@ fetch(DATA_FILE, { cache: 'no-store' })
   .then(data => {
     places = data.filter(p => typeof p.lat === 'number' && typeof p.lng === 'number');
     const districts = [...new Set(places.map(p => p.district))].filter(Boolean).sort();
-    fillSelect(districtFilter, districts, 'All districts 全部');
+    fillSelect(districtFilter, districts, 'All neighbourhoods 全部');
     fillSelect(themeFilter, THEMES, 'All themes 全部');
     districtFilter.addEventListener('change', draw);
     themeFilter.addEventListener('change', draw);
