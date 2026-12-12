@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games and stories · City Cultures: Hong Kong</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f3f4f6; color: #111827; }
+  header { padding: 10px 16px; background: #1f2937; color: #fff; display: flex;
+           flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  header h1 { margin: 0; font-size: 18px; flex: 1 1 auto; }
+  header a { color: #c7d2fe; font-size: 14px; }
+  main { max-width: 680px; margin: 0 auto; padding: 16px; }
+  .box { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px;
+         box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .banner { background: #fef9c3; color: #854d0e; padding: 8px 12px; border-radius: 6px; font-size: 14px; margin-bottom: 12px; }
+  .game { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+  .game h3 { margin: 6px 0 4px; font-size: 16px; }
+  .kind { font-size: 12px; background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 999px; }
+  .play { background: #4f46e5; color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 6px;
+          white-space: nowrap; font-size: 14px; border: 0; cursor: pointer; font-family: inherit; }
+  .muted { color: #6b7280; font-size: 13px; }
+  .story-title { font-size: 13px; color: #4f46e5; font-weight: 600; margin-bottom: 4px; }
+  .scene h2 { margin: 0 0 8px; font-size: 20px; }
+  .scene img { display: block; width: 100%; max-height: 320px; object-fit: cover; border-radius: 8px; margin: 8px 0; background: #eee; }
+  .scene p { line-height: 1.6; }
+  #sceneMap { height: 200px; border-radius: 8px; margin: 6px 0 8px; }
+  .place-name { font-size: 13px; color: #374151; margin-top: 8px; }
+  .choices { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .choices button { text-align: left; background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe;
+                    border-radius: 8px; padding: 12px 14px; font-size: 15px; cursor: pointer; font-family: inherit; }
+  .choices button:hover { background: #e0e7ff; }
+  .end { text-align: center; padding: 8px 0; }
+  .end strong { font-size: 18px; }
+  .nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 14px; font-size: 14px; }
+  .nav a { color: #4f46e5; }
+  .link { background: none; border: 0; color: #4f46e5; text-decoration: underline; padding: 0; font: inherit; cursor: pointer; }
+  .credit { font-size: 12px; color: #6b7280; margin-top: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Games and stories 遊戲與故事</h1>
+  <a href="./">← Map 地圖</a>
+</header>
+<main id="main"><p class="muted">Loading… 載入中…</p></main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ---------- 1. SETTINGS ----------
+const SUPABASE_URL = 'https://jspmuqzuwivmrduiiywb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_WT3BjzYH1lHFEW6nt456_w_N9qAgNrd';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const KINDS = { story: 'Branching story 分支故事', tour: 'Tour 導覽', where: 'Where in HK? 猜猜在哪裡', quiz: 'Quiz 問答' };
+const main = document.getElementById('main');
+let placesById = new Map(), sceneMap = null;
+
+// ---------- 2. HELPERS ----------
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function paras(t) {
+  return esc(t).split(/\n\s*\n/).map(x => `<p>${x.replace(/\n/g, '<br>')}</p>`).join('');
+}
+
+// ---------- 3. LIST OF GAMES ----------
+async function listModules() {
+  const { data, error } = await db.from('modules')
+    .select('id,kind,title,title_zh,description,credit').order('created_at', { ascending: false });
+  if (error) { main.innerHTML = '<div class="box">Could not load the games. Please try again later.</div>'; return; }
+  if (!data.length) {
+    main.innerHTML = '<div class="box"><p class="muted">No games yet. Students can write one from the Contribute page. 暫未有遊戲。</p></div>';
+    return;
+  }
+  main.innerHTML = data.map(m => `<div class="box game"><div>
+      <span class="kind">${esc(KINDS[m.kind] || m.kind)}</span>
+      <h3>${esc(m.title)}${m.title_zh ? ' <span class="muted">' + esc(m.title_zh) + '</span>' : ''}</h3>
+      ${m.description ? `<div class="muted">${esc(m.description)}</div>` : ''}
+      ${m.credit ? `<div class="credit">${esc(m.credit)}</div>` : ''}</div>
+    <a class="play" href="play.html?id=${encodeURIComponent(m.id)}">▶ Play 開始</a></div>`).join('');
+}
+
+// ---------- 4. BRANCHING STORY PLAYER ----------
+function playStory(m, preview) {
+  const content = m.content || {};
+  const list = content.scenes || [];
+  const scenes = new Map(list.map(s => [s.id, s]));
+  const startId = content.start || (list[0] && list[0].id);
+  const history = [];
+  document.title = m.title + ' · City Cultures: Hong Kong';
+
+  function show(id) {
+    const sc = scenes.get(id);
+    if (sceneMap) { sceneMap.remove(); sceneMap = null; }
+    if (!sc) { main.innerHTML = '<div class="box">This story has no scenes yet. 此故事尚未有場景。</div>'; return; }
+    const place = sc.place ? placesById.get(sc.place) : null;
+    const choices = (sc.choices || []).filter(c => scenes.has(c.to));
+    const endLink = preview
+      ? '<button class="link" id="closeBtn">Close preview 關閉預覽</button>'
+      : '<a href="play.html">All games 所有遊戲</a>';
+    const editLink = !preview && m.id
+      ? `<a href="story.html?id=${encodeURIComponent(m.id)}">✏️ Suggest an edit 建議修改</a>` : '';
+    main.innerHTML = `
+      ${preview ? '<div class="banner">Preview: not published yet. 預覽：尚未公開。</div>' : ''}
+      <div class="box scene">
+        <div class="story-title">${esc(m.title)}${m.title_zh ? ' ' + esc(m.title_zh) : ''}</div>
+        <h2>${esc(sc.name)}</h2>
+        ${sc.photo ? `<img src="${esc(sc.photo)}" alt="${esc(sc.photo_alt || '')}">` : ''}
+        ${paras(sc.text)}
+        ${place ? `<div class="place-name">📍 ${esc(place.title)}${place.title_zh ? ' ' + esc(place.title_zh) : ''}</div><div id="sceneMap"></div>` : ''}
+        ${choices.length
+          ? '<div class="choices">' + choices.map(c => `<button data-to="${esc(c.to)}">${esc(c.text)}</button>`).join('') + '</div>'
+          : `<div class="end"><strong>The end 完</strong>
+               <p class="muted">This is one of the story's endings. Play again to find the others. 這是其中一個結局，再玩一次發掘其他結局。</p>
+               <button class="play" id="again">↺ Play again 重玩</button></div>`}
+        <div class="nav">
+          <span>${history.length ? '<button class="link" id="back">◀ Back 上一步</button>' : ''}</span>
+          <span>${editLink} ${endLink}</span>
+        </div>
+        ${m.credit ? `<div class="credit">${esc(m.credit)}</div>` : ''}
+      </div>`;
+    if (place) {
+      sceneMap = L.map('sceneMap', { scrollWheelZoom: false }).setView([place.lat, place.lng], 17);
+      const api = 'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/';
+      L.tileLayer(api + 'basemap/WGS84/{z}/{x}/{y}.png',
+        { maxZoom: 20, attribution: '&copy; Map from Lands Department' }).addTo(sceneMap);
+      L.tileLayer(api + 'label/hk/en/WGS84/{z}/{x}/{y}.png', { maxZoom: 20 }).addTo(sceneMap);
+      L.marker([place.lat, place.lng]).addTo(sceneMap);
+    }
+    main.querySelectorAll('[data-to]').forEach(b => b.onclick = () => {
+      history.push(id); show(b.dataset.to); window.scrollTo(0, 0);
+    });
+    const back = document.getElementById('back');
+    if (back) back.onclick = () => show(history.pop());
+    const again = document.getElementById('again');
+    if (again) again.onclick = () => { history.length = 0; show(startId); window.scrollTo(0, 0); };
+    const closeBtn = document.getElementById('closeBtn');
+    if (closeBtn) closeBtn.onclick = () => window.close();
+  }
+  show(startId);
+}
+
+// ---------- 5. START ----------
+async function start() {
+  const { data: pl } = await db.from('places').select('id,title,title_zh,lat,lng');
+  placesById = new Map((pl || []).map(p => [p.id, p]));
+  const q = new URLSearchParams(location.search);
+  if (q.get('preview')) {
+    let m = null;
+    try { m = JSON.parse(localStorage.getItem('storyPreview') || 'null'); } catch (e) {}
+    if (!m) { main.innerHTML = '<div class="box">No preview found. Go back and click Preview again.</div>'; return; }
+    return playStory(m, true);
+  }
+  if (q.get('id')) {
+    const { data, error } = await db.from('modules').select('*').eq('id', q.get('id')).maybeSingle();
+    if (error || !data) {
+      main.innerHTML = '<div class="box">Sorry, this game could not be found. <a href="play.html">See all games</a></div>';
+      return;
+    }
+    if (data.kind === 'story') return playStory(data, false);
+    main.innerHTML = '<div class="box">This type of game is coming soon. <a href="play.html">See all games</a></div>';
+    return;
+  }
+  listModules();
+}
+start();
+</script>
+</body>
+</html>
