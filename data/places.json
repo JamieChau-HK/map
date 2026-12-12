@@ -1,108 +1,29 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>City Cultures: Hong Kong</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>
-  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
-  body { display: flex; flex-direction: column; }
-  header { padding: 10px 16px; background: #1f2937; color: #fff;
-           display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-  header h1 { margin: 0; font-size: 18px; flex: 1 1 auto; }
-  .filters { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 14px; }
-  .filters select { font-size: 14px; padding: 4px 6px; border-radius: 4px; border: 0; margin-left: 4px; }
-  #count { font-size: 13px; color: #d1d5db; }
-  #message { display: none; background: #fee2e2; color: #991b1b; padding: 8px 16px; font-size: 14px; }
-  #map { flex: 1; }
-  .popup h3 { margin: 0 0 6px; font-size: 15px; }
-  .popup .zh { font-weight: normal; color: #555; }
-  .tag { display: inline-block; font-size: 12px; background: #e0e7ff;
-         color: #3730a3; padding: 2px 6px; border-radius: 4px; margin-right: 4px; }
-</style>
-</head>
-<body>
-<header>
-  <h1>City Cultures: Hong Kong 城市文化地圖</h1>
-  <div class="filters">
-    <label>District 地區<select id="districtFilter"></select></label>
-    <label>Theme 主題<select id="themeFilter"></select></label>
-    <span id="count"></span>
-  </div>
-</header>
-<div id="message"></div>
-<div id="map"></div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-// ---------- 1. SETTINGS ----------
-const DATA_FILE = 'data/places.json';
-const THEMES = ['Food', 'Markets', 'Signage', 'Religion', 'Public space',
-                'Migration', 'Housing', 'Heritage', 'Sound'];
-
-// ---------- 2. BASE MAP from the Lands Department ----------
-const map = L.map('map').setView([22.32, 114.17], 12);
-const api = 'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/';
-L.tileLayer(api + 'basemap/WGS84/{z}/{x}/{y}.png', {
-  maxZoom: 20,
-  attribution: '&copy; Map from Lands Department'
-}).addTo(map);
-const labelsEN = L.tileLayer(api + 'label/hk/en/WGS84/{z}/{x}/{y}.png', { maxZoom: 20 });
-const labelsTC = L.tileLayer(api + 'label/hk/tc/WGS84/{z}/{x}/{y}.png', { maxZoom: 20 });
-labelsEN.addTo(map);
-L.control.layers({ 'English labels': labelsEN, '中文標籤': labelsTC }).addTo(map);
-
-// ---------- 3. HELPERS ----------
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-function fillSelect(select, values, allLabel) {
-  select.innerHTML = `<option value="">${allLabel}</option>` +
-    values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-}
-function showMessage(text) {
-  const box = document.getElementById('message');
-  box.textContent = text;
-  box.style.display = 'block';
-}
-
-// ---------- 4. LOAD PLACES, DRAW PINS, FILTER ----------
-const pins = L.layerGroup().addTo(map);
-const districtFilter = document.getElementById('districtFilter');
-const themeFilter = document.getElementById('themeFilter');
-let places = [];
-
-function draw() {
-  pins.clearLayers();
-  const d = districtFilter.value, t = themeFilter.value;
-  const shown = places.filter(p => (!d || p.district === d) && (!t || p.theme === t));
-  shown.forEach(p => {
-    const zh = p.title_zh ? ` <span class="zh">${esc(p.title_zh)}</span>` : '';
-    L.marker([p.lat, p.lng]).bindPopup(
-      `<div class="popup"><h3>${esc(p.title)}${zh}</h3>
-       <span class="tag">${esc(p.district)}</span><span class="tag">${esc(p.theme)}</span>
-       <p>${esc(p.text)}</p></div>`
-    ).addTo(pins);
-  });
-  document.getElementById('count').textContent = `Showing ${shown.length} of ${places.length}`;
-}
-
-fetch(DATA_FILE, { cache: 'no-store' })
-  .then(r => { if (!r.ok) throw new Error('not found'); return r.json(); })
-  .then(data => {
-    places = data.filter(p => typeof p.lat === 'number' && typeof p.lng === 'number');
-    const districts = [...new Set(places.map(p => p.district))].filter(Boolean).sort();
-    fillSelect(districtFilter, districts, 'All districts 全部');
-    fillSelect(themeFilter, THEMES, 'All themes 全部');
-    districtFilter.addEventListener('change', draw);
-    themeFilter.addEventListener('change', draw);
-    draw();
-    const odd = places.filter(p => !THEMES.includes(p.theme)).map(p => p.title);
-    if (odd.length) showMessage('These places have a theme not on the list: ' + odd.join(', '));
-  })
-  .catch(() => showMessage('Could not load data/places.json. Check the file name, and look for a missing comma or quote mark.'));
-</script>
-</body>
-</html>
+[
+  {
+    "title": "Apliu Street",
+    "title_zh": "鴨寮街",
+    "district": "Sham Shui Po",
+    "theme": "Markets",
+    "lat": 22.3297,
+    "lng": 114.1636,
+    "text": "Test pin: street trading and second-hand electronics."
+  },
+  {
+    "title": "Tin Hau Temple",
+    "title_zh": "油麻地天后廟",
+    "district": "Yau Ma Tei",
+    "theme": "Religion",
+    "lat": 22.3104,
+    "lng": 114.1702,
+    "text": "Test pin: temple, square and the life around it."
+  },
+  {
+    "title": "Graham Street Market",
+    "title_zh": "嘉咸街街市",
+    "district": "Central",
+    "theme": "Food",
+    "lat": 22.2829,
+    "lng": 114.1545,
+    "text": "Test pin: one of the oldest street markets on the island."
+  }
+]
