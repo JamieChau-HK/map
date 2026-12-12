@@ -15,6 +15,7 @@
   .box { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px;
          box-shadow: 0 1px 3px rgba(0,0,0,.08); }
   h2 { margin: 0 0 12px; font-size: 17px; }
+  h3 { margin: 14px 0 6px; font-size: 15px; }
   label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
   .hint { font-weight: normal; color: #6b7280; font-size: 12px; }
   input, textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 15px;
@@ -39,9 +40,14 @@
   td audio { width: 100%; max-width: 280px; }
   .info { background: #eef2ff; color: #3730a3; padding: 6px 10px; border-radius: 6px; font-size: 13px; margin: 6px 0; }
   .warn { background: #fee2e2; color: #991b1b; padding: 6px 10px; border-radius: 6px; font-size: 13px; margin: 6px 0; }
-  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  .scene-out { border-left: 3px solid #c7d2fe; padding: 6px 10px; margin: 8px 0; font-size: 14px; }
+  .scene-out img { display: block; max-width: 200px; max-height: 130px; border-radius: 6px; margin: 4px 0; }
+  .scene-out ul { margin: 4px 0 0 18px; padding: 0; }
+  .end-tag { font-size: 12px; color: #166534; background: #dcfce7; padding: 1px 8px; border-radius: 999px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .approve { background: #16a34a; color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; }
   .reject { background: #fff; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 6px; padding: 9px 16px; }
+  .preview { background: #fff; color: #4f46e5; border: 1px solid #4f46e5; border-radius: 6px; padding: 9px 16px; }
 </style>
 </head>
 <body>
@@ -88,7 +94,10 @@ const PLACE_FIELDS = [['title', 'Title'], ['title_zh', 'Title (中文)'], ['dist
   ['pano', '360° photo'], ['credit', 'Credit']];
 const HOOD_FIELDS = [['name', 'Name'], ['name_zh', 'Name (中文)'],
   ['intro', 'Introduction'], ['intro_zh', 'Introduction (中文)']];
-let shownFor, pendingCount = 0;
+const MODULE_FIELDS = [['title', 'Title'], ['title_zh', 'Title (中文)'],
+  ['description', 'Description'], ['credit', 'Credit']];
+const KIND_LABEL = { place: 'Place 地點', neighbourhood: 'Neighbourhood page 社區介紹', module: 'Story 故事' };
+let shownFor, pendingCount = 0, subsById = new Map(), placeById = new Map();
 
 // ---------- 2. HELPERS ----------
 const $ = id => document.getElementById(id);
@@ -133,32 +142,36 @@ async function showApp(u) {
 // ---------- 4. THE QUEUE ----------
 async function loadQueue() {
   $('queue').innerHTML = '<p class="muted">Loading… 載入中…</p>';
-  const [subs, pl, nb] = await Promise.all([
+  const [subs, pl, nb, md] = await Promise.all([
     db.from('submissions').select('*').eq('status', 'pending').order('created_at'),
     db.from('places').select('*'),
-    db.from('neighbourhoods').select('*')
+    db.from('neighbourhoods').select('*'),
+    db.from('modules').select('*')
   ]);
-  const err = subs.error || pl.error || nb.error;
+  const err = subs.error || pl.error || nb.error || md.error;
   if (err) { $('queue').innerHTML = `<div class="box warn">Could not load: ${esc(err.message)}</div>`; return; }
-  const placeById = new Map(pl.data.map(p => [p.id, p]));
+  placeById = new Map(pl.data.map(p => [p.id, p]));
   const hoodById = new Map(nb.data.map(h => [h.id, h]));
+  const moduleById = new Map(md.data.map(m => [m.id, m]));
   const hoodNames = new Set(nb.data.map(h => h.name));
+  subsById = new Map(subs.data.map(s => [s.id, s]));
   pendingCount = subs.data.length; updateCount();
   if (!pendingCount) {
     $('queue').innerHTML = '<div class="box"><p class="muted">Nothing to review. 沒有待審批項目。</p></div>';
     return;
   }
-  $('queue').innerHTML = subs.data.map(s => cardFor(s, placeById, hoodById, hoodNames)).join('');
+  $('queue').innerHTML = subs.data.map(s => {
+    const current = !s.target_id ? null
+      : s.kind === 'place' ? placeById.get(s.target_id)
+      : s.kind === 'neighbourhood' ? hoodById.get(s.target_id)
+      : moduleById.get(s.target_id);
+    return cardFor(s, current, hoodNames);
+  }).join('');
   $('queue').querySelectorAll('.sub-card').forEach(wireCard);
 }
 
-function cardFor(s, placeById, hoodById, hoodNames) {
-  const isPlace = s.kind === 'place';
-  const editing = !!s.target_id;
-  const current = editing ? (isPlace ? placeById.get(s.target_id) : hoodById.get(s.target_id)) : null;
-  const fields = isPlace ? PLACE_FIELDS : HOOD_FIELDS;
-  const d = s.data || {};
-  const rows = fields.map(([k, label]) => {
+function fieldRows(fields, d, current, editing) {
+  return fields.map(([k, label]) => {
     const has = k in d;
     const now = current ? current[k] : null;
     if (!editing && !has) return '';
@@ -169,23 +182,59 @@ function cardFor(s, placeById, hoodById, hoodNames) {
     return `<tr class="${changed ? 'changed' : ''}"><th>${label}</th>
       ${editing ? `<td>${fmt(k, now)}</td>` : ''}<td>${fmt(k, d[k])}</td></tr>`;
   }).join('');
-  const head = editing ? '<thead><tr><th></th><th>Now 現在</th><th>Proposed 建議</th></tr></thead>' : '';
-  const newHood = isPlace && d.district && !hoodNames.has(d.district)
-    ? `<div class="info">Approving this also adds a new neighbourhood: <strong>${esc(d.district)}</strong></div>` : '';
+}
+
+function storyOutline(content) {
+  const scenes = (content && content.scenes) || [];
+  const index = new Map(scenes.map((s, i) => [s.id, i]));
+  const endings = scenes.filter(s => !(s.choices || []).length).length;
+  return `<div class="info">${scenes.length} scene(s) · ${endings} ending(s)</div>` + scenes.map((sc, i) => {
+    const place = sc.place ? placeById.get(sc.place) : null;
+    const choices = (sc.choices || []).map(c => {
+      const t = index.has(c.to) ? `${index.get(c.to) + 1}. ${esc(scenes[index.get(c.to)].name)}` : 'missing scene';
+      return `<li>${esc(c.text)} → <em>${t}</em></li>`;
+    }).join('');
+    return `<div class="scene-out">
+      <strong>${i + 1}. ${esc(sc.name)}</strong>${i === 0 ? ' <span class="muted">(start)</span>' : ''}
+      ${choices ? '' : ' <span class="end-tag">ending</span>'}
+      ${place ? `<div class="muted">📍 ${esc(place.title)}</div>` : ''}
+      ${sc.photo ? `<img src="${esc(sc.photo)}" alt="${esc(sc.photo_alt || '')}">` : ''}
+      <div>${esc(sc.text).replace(/\n/g, '<br>')}</div>
+      ${choices ? `<ul>${choices}</ul>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function cardFor(s, current, hoodNames) {
+  const editing = !!s.target_id;
+  const d = s.data || {};
+  let body = '';
+  if (s.kind === 'module') {
+    const head = editing ? '<thead><tr><th></th><th>Now 現在</th><th>Proposed 建議</th></tr></thead>' : '';
+    body = `<table>${head}<tbody>${fieldRows(MODULE_FIELDS, d, current, editing)}</tbody></table>
+      <h3>Scenes${editing ? ' (proposed version)' : ''} 場景</h3>
+      ${editing && current ? `<div class="muted">Approving replaces the current story. <a href="play.html?id=${encodeURIComponent(current.id)}" target="_blank" rel="noopener">Play the current version ↗</a></div>` : ''}
+      ${storyOutline(d.content)}`;
+  } else {
+    const isPlace = s.kind === 'place';
+    const head = editing ? '<thead><tr><th></th><th>Now 現在</th><th>Proposed 建議</th></tr></thead>' : '';
+    const newHood = isPlace && d.district && !hoodNames.has(d.district)
+      ? `<div class="info">Approving this also adds a new neighbourhood: <strong>${esc(d.district)}</strong></div>` : '';
+    const mapLink = isPlace && d.lat != null
+      ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(d.lat + ',' + d.lng)}" target="_blank" rel="noopener">Check the location on Google Maps ↗</a>` : '';
+    body = `${newHood}<table>${head}<tbody>${fieldRows(isPlace ? PLACE_FIELDS : HOOD_FIELDS, d, current, editing)}</tbody></table>${mapLink}`;
+  }
   const gone = editing && !current ? '<div class="warn">The original item no longer exists.</div>' : '';
-  const mapLink = isPlace && d.lat != null
-    ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(d.lat + ',' + d.lng)}" target="_blank" rel="noopener">Check the location on Google Maps ↗</a>` : '';
   return `<div class="box sub-card" data-id="${esc(s.id)}">
     <div class="sub-head">
-      <strong>${editing ? 'Edit 修改' : 'New 新增'} · ${isPlace ? 'Place 地點' : 'Neighbourhood page 社區介紹'}</strong>
+      <strong>${editing ? 'Edit 修改' : 'New 新增'} · ${KIND_LABEL[s.kind] || s.kind}</strong>
       <span class="muted">${esc(s.author_email || '')} · ${new Date(s.created_at).toLocaleString('en-HK')}</span>
     </div>
-    ${gone}${newHood}
-    <table>${head}<tbody>${rows}</tbody></table>
-    ${mapLink}
+    ${gone}${body}
     <label>Note to student 給學生的留言 <span class="hint">optional; the student will see this</span>
       <textarea class="note-in"></textarea></label>
     <div class="actions">
+      ${s.kind === 'module' ? '<button class="preview">▶ Preview 預覽</button>' : ''}
       <button class="approve">✓ Approve 批准</button>
       <button class="reject">✕ Reject 拒絕</button>
     </div>
@@ -200,11 +249,18 @@ function wireCard(card) {
   const fail = text => { busy(false); const m = card.querySelector('.msg'); m.textContent = text; m.style.display = 'block'; };
   const done = text => { card.innerHTML = `<p class="muted">${text}</p>`; pendingCount--; updateCount(); };
 
+  const prev = card.querySelector('.preview');
+  if (prev) prev.onclick = () => {
+    const s = subsById.get(id);
+    try { localStorage.setItem('storyPreview', JSON.stringify(s.data)); }
+    catch (e) { return fail('Could not open the preview: ' + e.message); }
+    window.open('play.html?preview=1', '_blank');
+  };
   card.querySelector('.approve').onclick = async () => {
     busy(true);
     const { error } = await db.rpc('approve_submission', { sub_id: id, review_note: note() });
     if (error) return fail(error.message);
-    done('✓ Approved. It is now on the public map. 已批准，已在地圖上公開。');
+    done('✓ Approved. It is now public. 已批准，已公開。');
   };
   card.querySelector('.reject').onclick = async () => {
     if (!note() && !confirm("Reject without a note? The student won't know why.")) return;
