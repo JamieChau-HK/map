@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Write a tour · City Cultures: Hong Kong</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  #tourMap { height: 340px; border-radius: 14px; margin-top: 8px; overflow: hidden; }
+  .pin-wrap { background: none; border: 0; }
+  .pin { width: 26px; height: 26px; border-radius: 50%; background: var(--c); border: 2px solid #fff;
+         box-shadow: 0 2px 6px rgba(0,0,0,.3); display: grid; place-items: center; font-size: 13px; }
+  .pin.in { width: 30px; height: 30px; background: var(--blue); color: #fff; font-size: 14px; font-weight: 700; }
+  .add-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-top: 12px; }
+  .add-row label { flex: 1 1 260px; margin: 0; }
+  .add-row .small { margin: 0; height: 44px; }
+  .summary { font-size: 14px; color: var(--label2); margin: 12px 0 4px; }
+  .stop { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: .5px solid var(--sep); }
+  .stop:first-child { border-top: 0; }
+  .num { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; background: var(--blue); color: #fff;
+         display: grid; place-items: center; font-weight: 700; font-size: 14px; margin-top: 2px; }
+  .stop-main { flex: 1 1 auto; min-width: 0; }
+  .stop-title { font-size: 16px; font-weight: 600; }
+  .stop-sub { font-size: 13px; color: var(--label2); }
+  .stop textarea { min-height: 70px; margin-top: 8px; }
+  .stop .tools { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; }
+  .stop .tools button { margin: 0; background: var(--fill); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Write a tour 製作導覽</h1>
+  <a href="contribute.html">← Contribute 投稿</a>
+</header>
+<main>
+  <section id="authBox" class="box" style="display:none">
+    <h2>Sign in 登入</h2>
+    <form id="authForm">
+      <label>Email 電郵<input type="email" id="email" required autocomplete="email"></label>
+      <label>Password 密碼<input type="password" id="password" required autocomplete="current-password"></label>
+      <button class="primary" id="authBtn" type="submit">Sign in 登入</button>
+    </form>
+    <p class="muted">No account yet? Create one on the <a href="contribute.html">Contribute page</a>.</p>
+    <div class="msg" id="authMsg"></div>
+  </section>
+
+  <section id="app" style="display:none">
+    <p class="muted">Signed in as <strong id="who"></strong> ·
+      <button class="link" id="signOut" type="button">Sign out 登出</button></p>
+
+    <div class="box">
+      <h2>Tour or sound walk 導覽或聲音漫步</h2>
+      <p class="muted">Pick places in walking order and add a note for each stop. For a sound walk, choose places with sound clips (marked 🎧).
+        Only approved places can be used, so add your places on the Contribute page first.
+        按步行次序選擇地點；製作聲音漫步請選擇有 🎧 標記的地點。只可使用已批准的地點。</p>
+      <label>What would you like to do? 你想做甚麼？<select id="tourChoice"></select></label>
+      <label>Tour title (English) 英文標題<input type="text" id="t_title" maxlength="120"></label>
+      <label>Tour title (中文) 中文標題 <span class="hint">optional</span><input type="text" id="t_title_zh" maxlength="120"></label>
+      <label>Introduction 簡介 <span class="hint">shown in the tours list and at the first stop</span>
+        <textarea id="t_description" style="min-height:70px"></textarea></label>
+      <label>Credit 鳴謝 <span class="hint">group name and members</span><input type="text" id="t_credit" maxlength="200"></label>
+    </div>
+
+    <div class="box">
+      <h2>Stops 站點</h2>
+      <p class="muted">Tap a pin on the map to add it as the next stop, or choose from the list. 點選地圖上的圖釘，即可加入為下一站。</p>
+      <div id="tourMap"></div>
+      <div class="add-row">
+        <label>Add a place 加入地點<select id="addPlace"></select></label>
+        <button class="small" id="addBtn" type="button">＋ Add stop 加入</button>
+      </div>
+      <div class="msg" id="addMsg"></div>
+      <p class="summary" id="summary"></p>
+      <div id="stops"></div>
+    </div>
+
+    <div class="box">
+      <label class="check"><input type="checkbox" id="t_consent">
+        <span>The notes are my own or my group's writing, and anything quoted is credited. 內容為原創，引用已註明出處。</span></label>
+      <div class="problems" id="problems"></div>
+      <button class="primary" id="sendBtn" type="button">Send for approval 提交審批</button>
+      <p class="muted">Your work is saved in this browser as you type, until you send it. 內容會自動暫存於此瀏覽器。</p>
+      <div class="msg" id="sendMsg"></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ---------- 1. SETTINGS ----------
+const SUPABASE_URL = 'https://jspmuqzuwivmrduiiywb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_WT3BjzYH1lHFEW6nt456_w_N9qAgNrd';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const THEMES = {
+  'Food': ['#FF9500', '🍜'], 'Markets': ['#FFCC00', '🛍️'], 'Signage': ['#AF52DE', '🪧'],
+  'Religion': ['#FF3B30', '🛕'], 'Public space': ['#34C759', '🌳'], 'Migration': ['#30B0C7', '🧳'],
+  'Housing': ['#5856D6', '🏠'], 'Heritage': ['#A2845E', '🏛️'], 'Sound': ['#FF2D55', '🎧']
+};
+let user = null, shownFor, places = [], modules = [], targetId = null, tour = null;
+let tmap = null, pinLayer = null, routeLayer = null, addMsgTimer = null;
+const byId = id => places.find(p => p.id === id);
+
+// ---------- 2. HELPERS ----------
+const $ = id => document.getElementById(id);
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function zh(x) { return x ? ' ' + esc(x) : ''; }
+function say(id, text, ok) {
+  const m = $(id); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.style.display = 'block';
+}
+function hide(id) { $(id).style.display = 'none'; }
+function blankTour() { return { title: '', title_zh: '', description: '', credit: '', stops: [] }; }
+function fmtDist(m) { return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`; }
+
+// ---------- 3. SIGN IN ----------
+$('authForm').onsubmit = async e => {
+  e.preventDefault();
+  $('authBtn').disabled = true;
+  const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+  $('authBtn').disabled = false;
+  if (error) say('authMsg', error.message, false);
+};
+$('signOut').onclick = () => db.auth.signOut();
+
+async function showApp(u) {
+  const id = u ? u.id : null;
+  if (id === shownFor) return;
+  shownFor = id; user = u;
+  if (!u) { hide('app'); $('authBox').style.display = 'block'; return; }
+  hide('authBox'); $('app').style.display = 'block';
+  $('who').textContent = u.email;
+  await loadLists();
+  if (!tmap) initMap(); else tmap.invalidateSize();
+  const want = modules.find(m => m.id === new URLSearchParams(location.search).get('id'));
+  $('tourChoice').value = want ? want.id : '';
+  loadTour(want ? want.id : null);
+}
+
+// ---------- 4. LOAD PLACES AND TOURS ----------
+async function loadLists() {
+  const [pl, md] = await Promise.all([
+    db.from('places').select('id,title,title_zh,theme,district,lat,lng,audio').order('title'),
+    db.from('modules').select('*').eq('kind', 'tour').order('title')
+  ]);
+  if (pl.error || md.error) return say('sendMsg', 'Could not load data: ' + (pl.error || md.error).message, false);
+  places = pl.data; modules = md.data;
+  $('tourChoice').innerHTML = '<option value="">＋ Make a new tour 新導覽</option>' +
+    modules.map(m => `<option value="${esc(m.id)}">Edit 修改: ${esc(m.title)}${zh(m.title_zh)}</option>`).join('');
+  $('addPlace').innerHTML = '<option value="">Choose a place… 選擇地點</option>' +
+    places.map(p => `<option value="${esc(p.id)}">${esc(p.title)}${zh(p.title_zh)}, ${esc(p.district)}${p.audio ? ' 🎧' : ''}</option>`).join('');
+}
+
+function draftKey() { return 'tourDraft:' + (targetId || 'new'); }
+function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify(tour)); } catch (e) {} }
+function clearDraft() { try { localStorage.removeItem(draftKey()); } catch (e) {} }
+
+function loadTour(id) {
+  targetId = id || null;
+  const m = modules.find(x => x.id === targetId);
+  let base = blankTour();
+  if (m) {
+    base = {
+      title: m.title || '', title_zh: m.title_zh || '', description: m.description || '', credit: m.credit || '',
+      stops: ((m.content && m.content.stops) || []).map(s => typeof s === 'string'
+        ? { place: s, note: '' } : { place: s.place, note: s.note || '' })
+    };
+  }
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) {}
+  if (draft && Array.isArray(draft.stops) &&
+      confirm('You have an unsent draft of this tour saved in this browser. Restore it? 是否還原未提交的草稿？')) {
+    tour = draft;
+  } else {
+    tour = base;
+    if (draft) clearDraft();
+  }
+  ['title', 'title_zh', 'description', 'credit'].forEach(k => $('t_' + k).value = tour[k] || '');
+  $('t_consent').checked = false;
+  hide('problems'); hide('sendMsg'); hide('addMsg');
+  renderAll();
+  fitView();
+}
+$('tourChoice').onchange = () => loadTour($('tourChoice').value);
+['title', 'title_zh', 'description', 'credit'].forEach(k =>
+  $('t_' + k).addEventListener('input', () => { tour[k] = $('t_' + k).value; saveDraft(); }));
+
+// ---------- 5. MAP ----------
+function initMap() {
+  tmap = L.map('tourMap').setView([22.32, 114.17], 11);
+  const api = 'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/';
+  L.tileLayer(api + 'basemap/WGS84/{z}/{x}/{y}.png', { maxZoom: 20, attribution: '&copy; Map from Lands Department' }).addTo(tmap);
+  L.tileLayer(api + 'label/hk/en/WGS84/{z}/{x}/{y}.png', { maxZoom: 20 }).addTo(tmap);
+  routeLayer = L.layerGroup().addTo(tmap);
+  pinLayer = L.layerGroup().addTo(tmap);
+}
+function fitView() {
+  const list = (tour.stops.length ? tour.stops.map(s => byId(s.place)) : places).filter(Boolean);
+  if (list.length) tmap.fitBounds(list.map(p => [p.lat, p.lng]), { padding: [30, 30], maxZoom: 16 });
+}
+function drawMap() {
+  pinLayer.clearLayers(); routeLayer.clearLayers();
+  const order = new Map();
+  tour.stops.forEach((s, i) => { if (!order.has(s.place)) order.set(s.place, i + 1); });
+  places.forEach(p => {
+    const n = order.get(p.id), th = THEMES[p.theme] || ['#8E8E93', '📍'];
+    const html = n ? `<div class="pin in">${n}</div>` : `<div class="pin" style="--c:${th[0]}">${th[1]}</div>`;
+    L.marker([p.lat, p.lng], {
+      icon: L.divIcon({ className: 'pin-wrap', html, iconSize: [30, 30], iconAnchor: [15, 15] }),
+      title: p.title + (p.audio ? ' 🎧' : ''), zIndexOffset: n ? 1000 : 0
+    }).on('click', () => addStop(p.id)).addTo(pinLayer);
+  });
+  const pts = tour.stops.map(s => byId(s.place)).filter(Boolean).map(p => [p.lat, p.lng]);
+  if (pts.length > 1) L.polyline(pts, { color: '#007aff', weight: 4, opacity: .85, dashArray: '1 8', lineCap: 'round' }).addTo(routeLayer);
+}
+
+// ---------- 6. STOPS ----------
+function addStop(id) {
+  const last = tour.stops[tour.stops.length - 1];
+  if (last && last.place === id) {
+    say('addMsg', 'That place is already the last stop. 此地點已是最後一站。', false);
+    clearTimeout(addMsgTimer); addMsgTimer = setTimeout(() => hide('addMsg'), 2500);
+    return;
+  }
+  tour.stops.push({ place: id, note: '' });
+  const p = byId(id);
+  say('addMsg', `Added stop ${tour.stops.length}: ${p ? p.title : ''} 已加入`, true);
+  clearTimeout(addMsgTimer); addMsgTimer = setTimeout(() => hide('addMsg'), 2000);
+  renderAll(); saveDraft();
+}
+$('addBtn').onclick = () => {
+  const v = $('addPlace').value;
+  if (v) { addStop(v); $('addPlace').value = ''; }
+};
+
+function renderAll() {
+  const n = tour.stops.length;
+  $('stops').innerHTML = n ? tour.stops.map((s, i) => {
+    const p = byId(s.place);
+    return `<div class="stop">
+      <span class="num">${i + 1}</span>
+      <div class="stop-main">
+        <div class="stop-title">${p ? esc(p.title) + zh(p.title_zh) + (p.audio ? ' 🎧' : '') : 'This place is no longer on the map 地點已移除'}</div>
+        <div class="stop-sub">${p ? esc(p.theme) + ', ' + esc(p.district) : ''}</div>
+        <textarea data-i="${i}" maxlength="600" placeholder="Note for walkers (optional): what to notice, listen for or ask about here. 給參加者的提示（選填）">${esc(s.note)}</textarea>
+      </div>
+      <div class="tools">
+        <button type="button" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
+        <button type="button" data-act="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+        <button type="button" data-act="del" data-i="${i}" aria-label="Remove stop">🗑</button>
+      </div>
+    </div>`;
+  }).join('') : '<p class="muted">No stops yet. Tap a pin on the map to add the first one. 尚未加入站點。</p>';
+
+  const pts = tour.stops.map(s => byId(s.place)).filter(Boolean);
+  let dist = 0;
+  for (let i = 1; i < pts.length; i++) dist += tmap.distance([pts[i - 1].lat, pts[i - 1].lng], [pts[i].lat, pts[i].lng]);
+  const sound = pts.filter(p => p.audio).length;
+  $('summary').textContent = n
+    ? `${n} ${n === 1 ? 'stop' : 'stops'}, about ${fmtDist(dist)} in straight lines (walking is usually longer)` +
+      (sound ? `, ${sound} with sound 🎧` : '') + `. 共 ${n} 站。`
+    : '';
+  drawMap();
+}
+$('stops').addEventListener('input', e => {
+  const i = +e.target.dataset.i;
+  if (isNaN(i)) return;
+  tour.stops[i].note = e.target.value;
+  saveDraft();
+});
+$('stops').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const i = +b.dataset.i, s = tour.stops;
+  if (b.dataset.act === 'up' && i > 0) [s[i - 1], s[i]] = [s[i], s[i - 1]];
+  if (b.dataset.act === 'down' && i < s.length - 1) [s[i + 1], s[i]] = [s[i], s[i + 1]];
+  if (b.dataset.act === 'del') s.splice(i, 1);
+  renderAll(); saveDraft();
+});
+
+// ---------- 7. CHECK AND SEND ----------
+function check() {
+  const errors = [], warnings = [];
+  if (!tour.title.trim()) errors.push('Add a tour title. 請填寫標題。');
+  if (!tour.description.trim()) errors.push('Add a short introduction. 請填寫簡介。');
+  if (tour.stops.length < 2) errors.push('A tour needs at least 2 stops. 導覽至少需要兩個站。');
+  tour.stops.forEach((s, i) => {
+    if (!byId(s.place)) errors.push(`Stop ${i + 1}: this place is no longer on the map. Remove it.`);
+  });
+  const seen = new Set();
+  tour.stops.forEach((s, i) => {
+    if (seen.has(s.place)) { const p = byId(s.place); warnings.push(`Stop ${i + 1} (${p ? p.title : ''}) appears more than once.`); }
+    seen.add(s.place);
+  });
+  return { errors, warnings };
+}
+function showProblems({ errors, warnings }) {
+  const box = $('problems');
+  if (!errors.length && !warnings.length) { box.style.display = 'none'; return; }
+  box.innerHTML =
+    (errors.length ? '<strong>Please fix 請修正:</strong><ul>' + errors.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '') +
+    (warnings.length ? '<strong>Please check 請留意:</strong><ul>' + warnings.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '');
+  box.style.display = 'block';
+}
+$('sendBtn').onclick = async () => {
+  const result = check();
+  showProblems(result);
+  if (result.errors.length) return say('sendMsg', 'Please fix the problems listed above first. 請先修正以上問題。', false);
+  if (!$('t_consent').checked) return say('sendMsg', 'Please tick the box above. 請剔選聲明。', false);
+  $('sendBtn').disabled = true;
+  const data = {
+    kind: 'tour',
+    title: tour.title.trim(),
+    title_zh: tour.title_zh.trim() || null,
+    description: tour.description.trim(),
+    credit: tour.credit.trim() || null,
+    content: { stops: tour.stops.map(s => ({ place: s.place, note: s.note.trim() || null })) }
+  };
+  const { error } = await db.from('submissions').insert({ kind: 'module', target_id: targetId, data });
+  $('sendBtn').disabled = false;
+  if (error) return say('sendMsg', 'Could not send: ' + error.message, false);
+  clearDraft();
+  $('tourChoice').value = '';
+  loadTour(null);
+  say('sendMsg', 'Sent! Your instructor will review it. You can follow it under "My submissions" on the Contribute page. 已提交，待導師審批。', true);
+};
+
+// ---------- 8. START ----------
+db.auth.onAuthStateChange((event, session) => { setTimeout(() => showApp(session?.user ?? null), 0); });
+db.auth.getSession().then(({ data }) => showApp(data.session?.user ?? null));
+</script>
+</body>
+</html>
