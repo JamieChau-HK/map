@@ -2,10 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Review · City Cultures: Hong Kong</title>
 <link rel="stylesheet" href="app.css">
+<style>
+  .stop-out { margin: 8px 0; padding-left: 22px; }
+  .stop-out li { margin: 8px 0; font-size: 14px; }
+  .stop-out li div { margin-top: 2px; color: var(--label2); }
+  .missing { color: var(--red); }
+</style>
 </head>
 <body>
 <header>
@@ -52,8 +58,7 @@ const PLACE_FIELDS = [['title', 'Title'], ['title_zh', 'Title (中文)'], ['dist
 const HOOD_FIELDS = [['name', 'Name'], ['name_zh', 'Name (中文)'],
   ['intro', 'Introduction'], ['intro_zh', 'Introduction (中文)']];
 const MODULE_FIELDS = [['title', 'Title'], ['title_zh', 'Title (中文)'],
-  ['description', 'Description'], ['credit', 'Credit']];
-const KIND_LABEL = { place: 'Place 地點', neighbourhood: 'Neighbourhood page 社區介紹', module: 'Story 故事' };
+  ['description', 'Introduction'], ['credit', 'Credit']];
 let shownFor, pendingCount = 0, subsById = new Map(), placeById = new Map();
 
 // ---------- 2. HELPERS ----------
@@ -69,6 +74,11 @@ function fmt(k, v) {
     <span class="muted">360° image, shown flat</span>`;
   if (k === 'audio') return `<audio controls preload="none" src="${esc(v)}"></audio>`;
   return esc(v).replace(/\n/g, '<br>');
+}
+function kindLabel(s) {
+  if (s.kind === 'place') return 'Place 地點';
+  if (s.kind === 'neighbourhood') return 'Neighbourhood page 社區介紹';
+  return s.data && s.data.kind === 'tour' ? 'Tour 導覽' : 'Story 故事';
 }
 function updateCount() { $('count').textContent = `${pendingCount} waiting 待審批`; }
 
@@ -148,8 +158,8 @@ function storyOutline(content) {
   return `<div class="info">${scenes.length} scene(s) · ${endings} ending(s)</div>` + scenes.map((sc, i) => {
     const place = sc.place ? placeById.get(sc.place) : null;
     const choices = (sc.choices || []).map(c => {
-      const t = index.has(c.to) ? `${index.get(c.to) + 1}. ${esc(scenes[index.get(c.to)].name)}` : 'missing scene';
-      return `<li>${esc(c.text)} → <em>${t}</em></li>`;
+      const target = index.has(c.to) ? `${index.get(c.to) + 1}. ${esc(scenes[index.get(c.to)].name)}` : 'missing scene';
+      return `<li>${esc(c.text)} → <em>${target}</em></li>`;
     }).join('');
     return `<div class="scene-out">
       <strong>${i + 1}. ${esc(sc.name)}</strong>${i === 0 ? ' <span class="muted">(start)</span>' : ''}
@@ -162,19 +172,42 @@ function storyOutline(content) {
   }).join('');
 }
 
+function routeLink(ps) {
+  const ll = p => p.lat + ',' + p.lng;
+  const mid = ps.slice(1, -1).slice(0, 8).map(ll).join('|');
+  return 'https://www.google.com/maps/dir/?api=1&origin=' + ll(ps[0]) + '&destination=' + ll(ps[ps.length - 1]) +
+    (mid ? '&waypoints=' + encodeURIComponent(mid) : '') + '&travelmode=walking';
+}
+function tourOutline(content) {
+  const stops = ((content && content.stops) || []).map(s => typeof s === 'string' ? { place: s, note: '' } : s);
+  const ps = stops.map(s => placeById.get(s.place));
+  const valid = ps.filter(Boolean);
+  const sound = valid.filter(p => p.audio).length;
+  return `<div class="info">${stops.length} stop(s)${sound ? ` · ${sound} with sound 🎧` : ''}</div>
+    <ol class="stop-out">${stops.map((s, i) => {
+      const p = ps[i];
+      return `<li><strong>${p ? esc(p.title) + (p.title_zh ? ' ' + esc(p.title_zh) : '') : '<span class="missing">Missing place 地點已移除</span>'}</strong>
+        ${p ? `<span class="muted"> ${esc(p.district)}${p.audio ? ' 🎧' : ''}</span>` : ''}
+        ${s.note ? `<div>${esc(s.note).replace(/\n/g, '<br>')}</div>` : ''}</li>`;
+    }).join('')}</ol>
+    ${valid.length >= 2 ? `<a href="${esc(routeLink(valid))}" target="_blank" rel="noopener">Check the walking route on Google Maps ↗</a>` : ''}`;
+}
+
 function cardFor(s, current, hoodNames) {
   const editing = !!s.target_id;
   const d = s.data || {};
+  const head = editing ? '<thead><tr><th></th><th>Now 現在</th><th>Proposed 建議</th></tr></thead>' : '';
   let body = '';
   if (s.kind === 'module') {
-    const head = editing ? '<thead><tr><th></th><th>Now 現在</th><th>Proposed 建議</th></tr></thead>' : '';
+    const isTour = d.kind === 'tour';
+    const currentLink = editing && current
+      ? `<div class="muted">Approving replaces the current version. <a href="${isTour ? './?tour=' : 'play.html?id='}${encodeURIComponent(current.id)}" target="_blank" rel="noopener">${isTour ? 'View the current tour' : 'Play the current version'} ↗</a></div>` : '';
     body = `<table>${head}<tbody>${fieldRows(MODULE_FIELDS, d, current, editing)}</tbody></table>
-      <h3>Scenes${editing ? ' (proposed version)' : ''} 場景</h3>
-      ${editing && current ? `<div class="muted">Approving replaces the current story. <a href="play.html?id=${encodeURIComponent(current.id)}" target="_blank" rel="noopener">Play the current version ↗</a></div>` : ''}
-      ${storyOutline(d.content)}`;
+      <h3>${isTour ? 'Stops 站點' : 'Scenes 場景'}${editing ? ' (proposed version)' : ''}</h3>
+      ${currentLink}
+      ${isTour ? tourOutline(d.content) : storyOutline(d.content)}`;
   } else {
     const isPlace = s.kind === 'place';
-    const head = editing ? '<thead><tr><th></th><th>Now 現在</th><th>Proposed 建議</th></tr></thead>' : '';
     const newHood = isPlace && d.district && !hoodNames.has(d.district)
       ? `<div class="info">Approving this also adds a new neighbourhood: <strong>${esc(d.district)}</strong></div>` : '';
     const mapLink = isPlace && d.lat != null
@@ -182,16 +215,17 @@ function cardFor(s, current, hoodNames) {
     body = `${newHood}<table>${head}<tbody>${fieldRows(isPlace ? PLACE_FIELDS : HOOD_FIELDS, d, current, editing)}</tbody></table>${mapLink}`;
   }
   const gone = editing && !current ? '<div class="warn">The original item no longer exists.</div>' : '';
+  const isStory = s.kind === 'module' && d.kind !== 'tour';
   return `<div class="box sub-card" data-id="${esc(s.id)}">
     <div class="sub-head">
-      <strong>${editing ? 'Edit 修改' : 'New 新增'} · ${KIND_LABEL[s.kind] || s.kind}</strong>
+      <strong>${editing ? 'Edit 修改' : 'New 新增'} · ${kindLabel(s)}</strong>
       <span class="muted">${esc(s.author_email || '')} · ${new Date(s.created_at).toLocaleString('en-HK')}</span>
     </div>
     ${gone}${body}
     <label>Note to student 給學生的留言 <span class="hint">optional; the student will see this</span>
       <textarea class="note-in"></textarea></label>
     <div class="actions">
-      ${s.kind === 'module' ? '<button class="preview">▶ Preview 預覽</button>' : ''}
+      ${isStory ? '<button class="preview">▶ Preview 預覽</button>' : ''}
       <button class="approve">✓ Approve 批准</button>
       <button class="reject">✕ Reject 拒絕</button>
     </div>
