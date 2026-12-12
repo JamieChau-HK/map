@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,6 +20,7 @@
   input[type=text], input[type=email], input[type=password], input[type=number], select, textarea {
     display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 15px;
     padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 4px; font-weight: normal; }
+  input[type=file] { display: block; margin-top: 6px; font-size: 14px; font-weight: normal; }
   textarea { min-height: 120px; resize: vertical; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
   .row > * { flex: 1 1 200px; }
@@ -34,6 +34,11 @@
                  border-radius: 999px; padding: 6px 12px; font-size: 14px; }
   .tabs button.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
   #pickMap { height: 280px; border-radius: 6px; margin-top: 4px; }
+  fieldset.media { border: 1px solid #e5e7eb; border-radius: 8px; padding: 4px 12px 12px; margin-top: 16px; }
+  fieldset.media legend { font-weight: 600; font-size: 14px; padding: 0 4px; }
+  .current { margin-top: 6px; }
+  .current img { display: block; max-width: 200px; max-height: 120px; border-radius: 6px; margin: 4px 0; }
+  .current audio { display: block; width: 100%; margin: 4px 0; }
   .msg { padding: 10px 12px; border-radius: 6px; font-size: 14px; margin-top: 12px; display: none; }
   .msg.ok { background: #dcfce7; color: #166534; }
   .msg.err { background: #fee2e2; color: #991b1b; }
@@ -101,9 +106,27 @@
         </div>
         <label>Caption 說明 <span class="hint">aim for 80–120 words · <span id="wordCount">0 words</span></span>
           <textarea id="p_text" required></textarea></label>
+
+        <fieldset class="media">
+          <legend>Media 媒體 <span class="hint">all optional</span></legend>
+          <label>Photo 相片 <span class="hint">resized automatically; hidden location data is removed</span>
+            <input type="file" id="f_photo" accept="image/jpeg,image/png,image/webp"></label>
+          <div id="cur_photo" class="current"></div>
+          <label>Photo description 相片描述 <span class="hint">describe the photo for people who can't see it (needed if there's a photo)</span>
+            <input type="text" id="p_photo_alt" maxlength="200"></label>
+          <label>Sound clip 聲音 <span class="hint">MP3 or M4A, about 1 minute, max 10 MB</span>
+            <input type="file" id="f_audio" accept=".mp3,.m4a,.aac,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac"></label>
+          <div id="cur_audio" class="current"></div>
+          <label>360° photo 環迴相片 <span class="hint">a full-sphere image, twice as wide as it is tall</span>
+            <input type="file" id="f_pano" accept="image/jpeg,image/png"></label>
+          <div id="cur_pano" class="current"></div>
+          <label>Credit 鳴謝 <span class="hint">who took the photos or recorded the sound</span>
+            <input type="text" id="p_credit" maxlength="200"></label>
+        </fieldset>
+
         <label class="check"><input type="checkbox" id="p_consent" required>
-          <span>I have consent for any identifiable faces, voices or names in this submission, and the writing is my own or my group's.
-          我已取得所有可辨認人士的同意，內容為原創。</span></label>
+          <span>I have consent for any identifiable faces, voices or names in this submission, and the writing and media are my own or my group's (or openly licensed and credited).
+          我已取得所有可辨認人士的同意，內容為原創或已註明出處。</span></label>
         <button class="primary" type="submit">Send for approval 提交審批</button>
       </form>
       <div class="msg" id="placeMsg"></div>
@@ -142,6 +165,8 @@ const SUPABASE_KEY = 'sb_publishable_WT3BjzYH1lHFEW6nt456_w_N9qAgNrd';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const THEMES = ['Food', 'Markets', 'Signage', 'Religion', 'Public space',
                 'Migration', 'Housing', 'Heritage', 'Sound'];
+const AUDIO_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac' };
+const MAX_AUDIO = 10 * 1024 * 1024;
 let places = [], hoods = [], user = null, pickMap = null, pickMarker = null, shownFor;
 
 // ---------- 2. HELPERS ----------
@@ -207,6 +232,7 @@ async function loadData() {
     '<option value="__new">＋ New neighbourhood 新社區…</option>';
   $('hoodChoice').innerHTML = '<option value="">＋ Start a new neighbourhood page 新增社區</option>' +
     hoods.map(h => `<option value="${esc(h.id)}">Edit 修改: ${esc(h.name)}${zh(h.name_zh)}</option>`).join('');
+  fillPlaceForm(null);
   loadMine();
 }
 
@@ -274,6 +300,16 @@ $('p_district').onchange = () => {
   if (isNew) $('p_newHood').focus();
 };
 
+function showCurrent(k, url) {
+  const box = $('cur_' + k);
+  if (!url) { box.innerHTML = ''; return; }
+  const preview = k === 'audio'
+    ? `<audio controls preload="none" src="${esc(url)}"></audio>`
+    : `<img src="${esc(url)}" alt="">`;
+  box.innerHTML = `<div class="muted">Current 現有:</div>${preview}
+    <label class="check"><input type="checkbox" id="rm_${k}"> <span>Remove this 移除</span></label>`;
+}
+
 function fillPlaceForm(p) {
   $('p_title').value = p?.title ?? '';
   $('p_title_zh').value = p?.title_zh ?? '';
@@ -281,11 +317,42 @@ function fillPlaceForm(p) {
   $('p_theme').value = p?.theme ?? '';
   $('newHoodRow').style.display = 'none'; $('p_newHood').required = false; $('p_newHood').value = '';
   $('p_text').value = p?.text ?? '';
+  $('p_photo_alt').value = p?.photo_alt ?? '';
+  $('p_credit').value = p?.credit ?? '';
+  ['photo', 'audio', 'pano'].forEach(k => { $('f_' + k).value = ''; showCurrent(k, p ? p[k] : null); });
   $('p_consent').checked = false;
-  setPin(p ? p.lat : null, p ? p.lng : null, true);
+  if (pickMap) setPin(p ? p.lat : null, p ? p.lng : null, true);
   countWords(); hide('placeMsg');
 }
 $('placeChoice').onchange = () => fillPlaceForm(places.find(x => x.id === $('placeChoice').value) || null);
+
+// ---------- 7. MEDIA: resize and upload ----------
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read this image. Please use a JPG or PNG. 無法讀取圖片。')); };
+    img.src = url;
+  });
+}
+async function resizeImage(file, maxWidth, quality) {
+  const img = await loadImage(file);
+  const scale = Math.min(1, maxWidth / img.naturalWidth);
+  const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', quality));
+  if (!blob) throw new Error('Could not process this image. 無法處理圖片。');
+  return { blob, w, h };
+}
+async function uploadFile(blob, ext, contentType) {
+  const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await db.storage.from('media').upload(path, blob, { contentType, upsert: false });
+  if (error) throw new Error('Upload failed: ' + error.message);
+  return db.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
 
 $('placeForm').onsubmit = async e => {
   e.preventDefault();
@@ -298,24 +365,68 @@ $('placeForm').onsubmit = async e => {
   const same = hoods.find(h => h.name.toLowerCase() === district.toLowerCase());
   if (same) district = same.name;
   if (!district) return say('placeMsg', 'Please choose a neighbourhood. 請選擇社區。', false);
-  const data = {
-    title: $('p_title').value.trim(),
-    title_zh: $('p_title_zh').value.trim() || null,
-    district, theme: $('p_theme').value, lat, lng,
-    text: $('p_text').value.trim()
-  };
+
+  const targetId = $('placeChoice').value || null;
+  const cur = targetId ? places.find(x => x.id === targetId) : null;
+  const removing = k => !!($('rm_' + k) && $('rm_' + k).checked);
   const btn = $('placeForm').querySelector('button[type=submit]');
   btn.disabled = true;
-  const { error } = await db.from('submissions')
-    .insert({ kind: 'place', target_id: $('placeChoice').value || null, data });
-  btn.disabled = false;
-  if (error) return say('placeMsg', 'Could not send: ' + error.message, false);
-  $('placeChoice').value = ''; fillPlaceForm(null);
-  say('placeMsg', 'Sent! Your instructor will review it. You can follow it under "My submissions". 已提交，待導師審批。', true);
-  loadMine();
+
+  try {
+    // 1. Check and prepare files before uploading anything
+    const fPhoto = $('f_photo').files[0], fAudio = $('f_audio').files[0], fPano = $('f_pano').files[0];
+    let photo = null, pano = null, audioType = null, audioExt = null;
+    if (fPhoto) photo = await resizeImage(fPhoto, 1600, 0.82);
+    if (fPano) {
+      pano = await resizeImage(fPano, 4096, 0.85);
+      if (Math.abs(pano.w / pano.h - 2) > 0.1)
+        throw new Error('The 360° photo must be twice as wide as it is tall (2:1). This one is ' +
+          pano.w + ' × ' + pano.h + '. 環迴相片的闊度須為高度的兩倍。');
+    }
+    if (fAudio) {
+      audioExt = (fAudio.name.split('.').pop() || '').toLowerCase();
+      audioType = AUDIO_TYPES[audioExt] || fAudio.type;
+      if (!audioType || !audioType.startsWith('audio/')) throw new Error('Please use an MP3 or M4A sound file. 請使用 MP3 或 M4A。');
+      if (fAudio.size > MAX_AUDIO) throw new Error('The sound file is larger than 10 MB. Please trim it to about 1 minute. 聲音檔案超過 10 MB。');
+    }
+    const altText = $('p_photo_alt').value.trim();
+    const willHavePhoto = !!photo || (!!cur?.photo && !removing('photo'));
+    if (willHavePhoto && !altText) throw new Error('Please add a photo description. 請填寫相片描述。');
+
+    // 2. Upload
+    const media = {};
+    if (photo || pano || fAudio) say('placeMsg', 'Uploading… please wait. 上載中，請稍候…', true);
+    if (photo) media.photo = await uploadFile(photo.blob, 'jpg', 'image/jpeg');
+    else if (removing('photo')) media.photo = null;
+    if (fAudio) media.audio = await uploadFile(fAudio, audioExt || 'mp3', audioType);
+    else if (removing('audio')) media.audio = null;
+    if (pano) media.pano = await uploadFile(pano.blob, 'jpg', 'image/jpeg');
+    else if (removing('pano')) media.pano = null;
+
+    // 3. Send the submission
+    const data = {
+      title: $('p_title').value.trim(),
+      title_zh: $('p_title_zh').value.trim() || null,
+      district, theme: $('p_theme').value, lat, lng,
+      text: $('p_text').value.trim(),
+      photo_alt: willHavePhoto ? altText : null,
+      credit: $('p_credit').value.trim() || null,
+      ...media
+    };
+    const { error } = await db.from('submissions').insert({ kind: 'place', target_id: targetId, data });
+    if (error) throw new Error('Could not send: ' + error.message);
+
+    $('placeChoice').value = ''; fillPlaceForm(null);
+    say('placeMsg', 'Sent! Your instructor will review it. You can follow it under "My submissions". 已提交，待導師審批。', true);
+    loadMine();
+  } catch (err) {
+    say('placeMsg', err.message, false);
+  } finally {
+    btn.disabled = false;
+  }
 };
 
-// ---------- 7. NEIGHBOURHOOD FORM ----------
+// ---------- 8. NEIGHBOURHOOD FORM ----------
 function fillHoodForm(h) {
   $('h_name').value = h?.name ?? '';
   $('h_name_zh').value = h?.name_zh ?? '';
@@ -349,7 +460,7 @@ $('hoodForm').onsubmit = async e => {
   loadMine();
 };
 
-// ---------- 8. MY SUBMISSIONS ----------
+// ---------- 9. MY SUBMISSIONS ----------
 async function loadMine() {
   if (!user) return;
   const { data, error } = await db.from('submissions').select('*')
@@ -374,7 +485,7 @@ async function loadMine() {
   });
 }
 
-// ---------- 9. START ----------
+// ---------- 10. START ----------
 db.auth.onAuthStateChange((event, session) => { setTimeout(() => showApp(session?.user ?? null), 0); });
 db.auth.getSession().then(({ data }) => showApp(data.session?.user ?? null));
 </script>
