@@ -8,18 +8,34 @@
 <style>
   html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
   body { display: flex; flex-direction: column; }
+  button { font: inherit; cursor: pointer; }
   header { padding: 10px 16px; background: #1f2937; color: #fff;
            display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
   header h1 { margin: 0; font-size: 18px; flex: 1 1 auto; }
   .filters { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 14px; }
-  .filters select { font-size: 14px; padding: 4px 6px; border-radius: 4px; border: 0; margin-left: 4px; }
+  .filters select { font-size: 14px; padding: 4px 6px; border-radius: 4px; border: 0; margin-left: 4px; max-width: 220px; }
+  #tourControls { display: none; gap: 6px; align-items: center; }
+  #playTour { background: #4f46e5; color: #fff; border: 0; border-radius: 4px; padding: 5px 10px; font-size: 14px; }
   #count { font-size: 13px; color: #d1d5db; }
   #message { display: none; background: #fee2e2; color: #991b1b; padding: 8px 16px; font-size: 14px; }
-  #map { flex: 1; }
-  .popup h3 { margin: 0 0 6px; font-size: 15px; }
-  .popup .zh { font-weight: normal; color: #555; }
+  #mapWrap { flex: 1; position: relative; }
+  #map { position: absolute; inset: 0; }
+  .popup h3, #tourPanel h3 { margin: 0 0 6px; font-size: 15px; }
+  .zh { font-weight: normal; color: #555; }
   .tag { display: inline-block; font-size: 12px; background: #e0e7ff;
          color: #3730a3; padding: 2px 6px; border-radius: 4px; margin-right: 4px; }
+  #tourPanel { display: none; position: absolute; left: 12px; right: 12px; bottom: 28px;
+               z-index: 1001; max-width: 420px; max-height: 45%; overflow: auto;
+               background: #fff; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,.25);
+               padding: 12px 14px; font-size: 14px; }
+  .tour-head { display: flex; justify-content: space-between; align-items: center;
+               font-size: 12px; color: #4f46e5; font-weight: 600; margin-bottom: 6px; }
+  .tour-head button { background: none; border: 0; font-size: 18px; color: #555; }
+  .intro { font-style: italic; color: #444; margin-top: 0; }
+  .tour-nav { display: flex; gap: 8px; margin-top: 8px; }
+  .tour-nav button { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #c7d2fe;
+                     background: #eef2ff; color: #3730a3; }
+  .tour-nav button:disabled { opacity: .4; cursor: default; }
 </style>
 </head>
 <body>
@@ -28,18 +44,27 @@
   <div class="filters">
     <label>Neighbourhood 社區<select id="districtFilter"></select></label>
     <label>Theme 主題<select id="themeFilter"></select></label>
+    <span id="tourControls">
+      <label>Tour 導覽<select id="tourSelect"></select></label>
+      <button id="playTour">▶ Play 播放</button>
+    </span>
     <span id="count"></span>
   </div>
 </header>
 <div id="message"></div>
-<div id="map"></div>
+<div id="mapWrap">
+  <div id="map"></div>
+  <div id="tourPanel" aria-live="polite"></div>
+</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 // ---------- 1. SETTINGS ----------
-const DATA_FILE = 'data/places.json';
+const PLACES_FILE = 'data/places.json';
+const TOURS_FILE = 'data/tours.json';
 const THEMES = ['Food', 'Markets', 'Signage', 'Religion', 'Public space',
                 'Migration', 'Housing', 'Heritage', 'Sound'];
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- 2. BASE MAP from the Lands Department ----------
 const map = L.map('map').setView([22.32, 114.17], 12);
@@ -58,17 +83,24 @@ function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+function zhName(x) { return x.title_zh ? ` <span class="zh">${esc(x.title_zh)}</span>` : ''; }
 function fillSelect(select, values, allLabel) {
   select.innerHTML = `<option value="">${allLabel}</option>` +
     values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
 }
 function showMessage(text) {
   const box = document.getElementById('message');
-  box.textContent = text;
+  const line = document.createElement('div');
+  line.textContent = text;
+  box.appendChild(line);
   box.style.display = 'block';
 }
+function loadJSON(file) {
+  return fetch(file, { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error(file); return r.json(); });
+}
 
-// ---------- 4. LOAD PLACES, DRAW PINS, FILTER ----------
+// ---------- 4. PLACES AND FILTERS ----------
 const pins = L.layerGroup().addTo(map);
 const districtFilter = document.getElementById('districtFilter');
 const themeFilter = document.getElementById('themeFilter');
@@ -79,9 +111,8 @@ function draw() {
   const d = districtFilter.value, t = themeFilter.value;
   const shown = places.filter(p => (!d || p.district === d) && (!t || p.theme === t));
   shown.forEach(p => {
-    const zh = p.title_zh ? ` <span class="zh">${esc(p.title_zh)}</span>` : '';
     L.marker([p.lat, p.lng]).bindPopup(
-      `<div class="popup"><h3>${esc(p.title)}${zh}</h3>
+      `<div class="popup"><h3>${esc(p.title)}${zhName(p)}</h3>
        <span class="tag">${esc(p.district)}</span><span class="tag">${esc(p.theme)}</span>
        <p>${esc(p.text)}</p></div>`
     ).addTo(pins);
@@ -89,20 +120,89 @@ function draw() {
   document.getElementById('count').textContent = `Showing ${shown.length} of ${places.length}`;
 }
 
-fetch(DATA_FILE, { cache: 'no-store' })
-  .then(r => { if (!r.ok) throw new Error('not found'); return r.json(); })
-  .then(data => {
-    places = data.filter(p => typeof p.lat === 'number' && typeof p.lng === 'number');
-    const districts = [...new Set(places.map(p => p.district))].filter(Boolean).sort();
-    fillSelect(districtFilter, districts, 'All neighbourhoods 全部');
-    fillSelect(themeFilter, THEMES, 'All themes 全部');
-    districtFilter.addEventListener('change', draw);
-    themeFilter.addEventListener('change', draw);
-    draw();
-    const odd = places.filter(p => !THEMES.includes(p.theme)).map(p => p.title);
-    if (odd.length) showMessage('These places have a theme not on the list: ' + odd.join(', '));
-  })
-  .catch(() => showMessage('Could not load data/places.json. Check the file name, and look for a missing comma or quote mark.'));
+function setupPlaces(data) {
+  places = data.filter(p => typeof p.lat === 'number' && typeof p.lng === 'number');
+  const districts = [...new Set(places.map(p => p.district))].filter(Boolean).sort();
+  fillSelect(districtFilter, districts, 'All neighbourhoods 全部');
+  fillSelect(themeFilter, THEMES, 'All themes 全部');
+  districtFilter.addEventListener('change', draw);
+  themeFilter.addEventListener('change', draw);
+  draw();
+  const odd = places.filter(p => !THEMES.includes(p.theme)).map(p => p.title);
+  if (odd.length) showMessage('These places have a theme not on the list: ' + odd.join(', '));
+}
+
+// ---------- 5. TOURS ----------
+const tourSelect = document.getElementById('tourSelect');
+const panel = document.getElementById('tourPanel');
+let tours = [], tour = null, stopIndex = 0, routeLine = null;
+
+function setupTours(data) {
+  const byTitle = new Map(places.map(p => [p.title, p]));
+  tours = data.map(t => {
+    const stops = t.stops || [];
+    const missing = stops.filter(s => !byTitle.has(s));
+    if (missing.length) showMessage(`Tour "${t.title}": can't find ${missing.join(', ')}. ` +
+      'Each stop must match a place title exactly, including capitals.');
+    return { ...t, places: stops.filter(s => byTitle.has(s)).map(s => byTitle.get(s)) };
+  }).filter(t => t.places.length);
+  if (!tours.length) return;
+  tourSelect.innerHTML = tours.map((t, i) =>
+    `<option value="${i}">${esc(t.title)}${t.title_zh ? ' ' + esc(t.title_zh) : ''}</option>`).join('');
+  document.getElementById('tourControls').style.display = 'flex';
+  document.getElementById('playTour').addEventListener('click', () => startTour(tours[tourSelect.value]));
+}
+
+function startTour(t) {
+  tour = t; stopIndex = 0;
+  districtFilter.value = ''; themeFilter.value = ''; draw();
+  if (routeLine) routeLine.remove();
+  routeLine = L.polyline(t.places.map(p => [p.lat, p.lng]),
+    { color: '#4f46e5', weight: 3, dashArray: '6 8' }).addTo(map);
+  panel.style.display = 'block';
+  showStop();
+}
+
+function showStop() {
+  const p = tour.places[stopIndex], n = tour.places.length, last = stopIndex === n - 1;
+  map.closePopup();
+  if (reduceMotion) map.setView([p.lat, p.lng], 17);
+  else map.flyTo([p.lat, p.lng], 17, { duration: 1.5 });
+  const intro = stopIndex === 0 && tour.intro ? `<p class="intro">${esc(tour.intro)}</p>` : '';
+  panel.innerHTML = `
+    <div class="tour-head"><span>${esc(tour.title)} · Stop ${stopIndex + 1} of ${n}</span>
+      <button id="endTour" aria-label="End tour">✕</button></div>
+    ${intro}
+    <h3>${esc(p.title)}${zhName(p)}</h3>
+    <span class="tag">${esc(p.district)}</span><span class="tag">${esc(p.theme)}</span>
+    <p>${esc(p.text)}</p>
+    <div class="tour-nav">
+      <button id="prevStop" ${stopIndex === 0 ? 'disabled' : ''}>◀ Back 上一站</button>
+      <button id="nextStop">${last ? 'Finish 完成 ✓' : 'Next 下一站 ▶'}</button>
+    </div>`;
+  document.getElementById('endTour').onclick = endTour;
+  document.getElementById('prevStop').onclick = () => { stopIndex--; showStop(); };
+  document.getElementById('nextStop').onclick = () => { if (last) endTour(); else { stopIndex++; showStop(); } };
+}
+
+function endTour() {
+  tour = null;
+  panel.style.display = 'none';
+  if (routeLine) { routeLine.remove(); routeLine = null; }
+  if (places.length) map.flyToBounds(L.latLngBounds(places.map(p => [p.lat, p.lng])),
+    { padding: [40, 40], maxZoom: 14, animate: !reduceMotion });
+}
+
+document.addEventListener('keydown', e => { if (tour && e.key === 'Escape') endTour(); });
+
+// ---------- 6. START ----------
+async function start() {
+  try { setupPlaces(await loadJSON(PLACES_FILE)); }
+  catch (e) { showMessage('Could not load data/places.json. Check the file name, and look for a missing comma or quote mark.'); return; }
+  try { setupTours(await loadJSON(TOURS_FILE)); }
+  catch (e) { showMessage('Could not load data/tours.json. Check the file name, and look for a missing comma or quote mark.'); }
+}
+start();
 </script>
 </body>
 </html>
