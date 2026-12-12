@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write a story · City Cultures: Hong Kong</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f3f4f6; color: #111827; }
+  header { padding: 10px 16px; background: #1f2937; color: #fff; display: flex;
+           flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  header h1 { margin: 0; font-size: 18px; flex: 1 1 auto; }
+  header a { color: #c7d2fe; font-size: 14px; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .box { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px;
+         box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  h2 { margin: 0 0 8px; font-size: 17px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
+  .hint { font-weight: normal; color: #6b7280; font-size: 12px; }
+  input[type=text], input[type=email], input[type=password], select, textarea {
+    display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 15px;
+    padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 4px; font-weight: normal; background: #fff; }
+  input[type=file] { display: block; margin-top: 6px; font-size: 14px; font-weight: normal; }
+  textarea { min-height: 110px; resize: vertical; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 220px; }
+  button { font: inherit; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  .primary { background: #4f46e5; color: #fff; border: 0; border-radius: 6px; padding: 10px 16px; font-size: 15px; margin-top: 14px; }
+  .secondary { background: #fff; color: #4f46e5; border: 1px solid #4f46e5; border-radius: 6px; padding: 10px 16px; font-size: 15px; margin-top: 14px; }
+  .small { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; border-radius: 6px; padding: 6px 10px; font-size: 13px; margin-top: 8px; }
+  .link { background: none; border: 0; color: #4f46e5; text-decoration: underline; padding: 0; }
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  .scene { border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 12px 12px; margin-top: 12px; background: #fafafa; }
+  .scene-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .scene-head strong { font-size: 14px; color: #4f46e5; }
+  .tools button { background: #fff; border: 1px solid #d1d5db; border-radius: 4px; padding: 2px 8px; margin-left: 4px; }
+  .ending { font-size: 12px; color: #166534; background: #dcfce7; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+  .choice { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .choice input[type=text] { flex: 2; margin-top: 0; }
+  .choice select { flex: 1; margin-top: 0; }
+  .choice button { background: #fff; border: 1px solid #d1d5db; border-radius: 4px; padding: 7px 9px; }
+  .current img { display: block; max-width: 200px; max-height: 120px; border-radius: 6px; margin: 6px 0 2px; }
+  .problems { background: #fef9c3; color: #854d0e; border-radius: 6px; padding: 8px 12px; font-size: 14px; margin-top: 12px; display: none; }
+  .problems ul { margin: 4px 0 6px 18px; padding: 0; }
+  .msg { padding: 10px 12px; border-radius: 6px; font-size: 14px; margin-top: 12px; display: none; }
+  .msg.ok { background: #dcfce7; color: #166534; }
+  .msg.err { background: #fee2e2; color: #991b1b; }
+  .check { display: flex; gap: 8px; align-items: flex-start; font-weight: normal; }
+  .check input { margin-top: 3px; }
+  .muted { color: #6b7280; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Write a story 寫故事</h1>
+  <a href="contribute.html">← Contribute 投稿</a>
+</header>
+<main>
+  <section id="authBox" class="box" style="display:none">
+    <h2>Sign in 登入</h2>
+    <form id="authForm">
+      <label>Email 電郵<input type="email" id="email" required autocomplete="email"></label>
+      <label>Password 密碼<input type="password" id="password" required autocomplete="current-password"></label>
+      <button class="primary" id="authBtn" type="submit">Sign in 登入</button>
+    </form>
+    <p class="muted">No account yet? Create one on the <a href="contribute.html">Contribute page</a>.</p>
+    <div class="msg" id="authMsg"></div>
+  </section>
+
+  <section id="app" style="display:none">
+    <p class="muted">Signed in as <strong id="who"></strong> ·
+      <button class="link" id="signOut" type="button">Sign out 登出</button></p>
+
+    <div class="box">
+      <h2>Branching story 分支故事</h2>
+      <p class="muted">Readers move from scene to scene by making choices. A scene with no choices is an ending.
+        Base the choices on your interviews and readings, not stereotypes. 以訪談及閱讀為基礎，避免刻板印象。</p>
+      <label>What would you like to do? 你想做甚麼？<select id="storyChoice"></select></label>
+      <label>Story title (English) 英文標題<input type="text" id="s_title" maxlength="120"></label>
+      <label>Story title (中文) 中文標題 <span class="hint">optional</span><input type="text" id="s_title_zh" maxlength="120"></label>
+      <label>Short description 簡介 <span class="hint">one or two sentences, shown in the games list</span>
+        <textarea id="s_description" style="min-height:60px"></textarea></label>
+      <label>Credit 鳴謝 <span class="hint">group name and members</span><input type="text" id="s_credit" maxlength="200"></label>
+    </div>
+
+    <div class="box">
+      <h2>Scenes 場景</h2>
+      <p class="muted">The first scene is where the story starts. Use ↑ ↓ to reorder. 第一個場景為故事開端。</p>
+      <div id="scenes"></div>
+      <button class="small" id="addScene" type="button">＋ Add scene 新增場景</button>
+    </div>
+
+    <div class="box">
+      <label class="check"><input type="checkbox" id="s_consent">
+        <span>I have consent for any identifiable people, voices or names, and the writing and photos are my own or my group's (or openly licensed and credited).
+        我已取得所有可辨認人士的同意，內容為原創或已註明出處。</span></label>
+      <div class="problems" id="problems"></div>
+      <div class="buttons">
+        <button class="secondary" id="previewBtn" type="button">▶ Preview 預覽</button>
+        <button class="primary" id="sendBtn" type="button">Send for approval 提交審批</button>
+      </div>
+      <p class="muted">Your work is saved in this browser as you type, until you send it. Photos you've chosen but not sent need choosing again if you close the page.
+        內容會自動暫存於此瀏覽器。</p>
+      <div class="msg" id="sendMsg"></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ---------- 1. SETTINGS ----------
+const SUPABASE_URL = 'https://jspmuqzuwivmrduiiywb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_WT3BjzYH1lHFEW6nt456_w_N9qAgNrd';
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let user = null, shownFor, places = [], modules = [];
+let story = null, targetId = null;
+const newPhotos = {};   // scene id -> chosen photo file (not yet uploaded)
+
+// ---------- 2. HELPERS ----------
+const $ = id => document.getElementById(id);
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function zh(x) { return x ? ' ' + esc(x) : ''; }
+function say(id, text, ok) {
+  const m = $(id); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err'); m.style.display = 'block';
+}
+function hide(id) { $(id).style.display = 'none'; }
+function newId() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function blankScene() { return { id: newId(), name: '', text: '', place: null, photo: null, photo_alt: '', choices: [] }; }
+function blankStory() { return { title: '', title_zh: '', description: '', credit: '', scenes: [blankScene()] }; }
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read a photo. Please use JPG or PNG. 無法讀取相片。')); };
+    img.src = url;
+  });
+}
+async function resizeImage(file, maxWidth, quality) {
+  const img = await loadImage(file);
+  const scale = Math.min(1, maxWidth / img.naturalWidth);
+  const w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', quality));
+  if (!blob) throw new Error('Could not process a photo. 無法處理相片。');
+  return { blob, w, h };
+}
+function blobToDataURL(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(blob);
+  });
+}
+async function uploadFile(blob, ext, contentType) {
+  const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await db.storage.from('media').upload(path, blob, { contentType, upsert: false });
+  if (error) throw new Error('Upload failed: ' + error.message);
+  return db.storage.from('media').getPublicUrl(path).data.publicUrl;
+}
+
+// ---------- 3. SIGN IN ----------
+$('authForm').onsubmit = async e => {
+  e.preventDefault();
+  $('authBtn').disabled = true;
+  const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+  $('authBtn').disabled = false;
+  if (error) say('authMsg', error.message, false);
+};
+$('signOut').onclick = () => db.auth.signOut();
+
+async function showApp(u) {
+  const id = u ? u.id : null;
+  if (id === shownFor) return;
+  shownFor = id; user = u;
+  if (!u) { hide('app'); $('authBox').style.display = 'block'; return; }
+  hide('authBox'); $('app').style.display = 'block';
+  $('who').textContent = u.email;
+  await loadLists();
+  const want = modules.find(m => m.id === new URLSearchParams(location.search).get('id'));
+  $('storyChoice').value = want ? want.id : '';
+  loadStory(want ? want.id : null);
+}
+
+// ---------- 4. LOAD STORIES AND PLACES ----------
+async function loadLists() {
+  const [pl, md] = await Promise.all([
+    db.from('places').select('id,title,title_zh').order('title'),
+    db.from('modules').select('*').eq('kind', 'story').order('title')
+  ]);
+  if (pl.error || md.error) return say('sendMsg', 'Could not load data: ' + (pl.error || md.error).message, false);
+  places = pl.data; modules = md.data;
+  $('storyChoice').innerHTML = '<option value="">＋ Write a new story 新故事</option>' +
+    modules.map(m => `<option value="${esc(m.id)}">Edit 修改: ${esc(m.title)}${zh(m.title_zh)}</option>`).join('');
+}
+
+function draftKey() { return 'storyDraft:' + (targetId || 'new'); }
+function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify(story)); } catch (e) {} }
+function clearDraft() { try { localStorage.removeItem(draftKey()); } catch (e) {} }
+
+function loadStory(id) {
+  targetId = id || null;
+  Object.keys(newPhotos).forEach(k => delete newPhotos[k]);
+  const m = modules.find(x => x.id === targetId);
+  let base = blankStory();
+  if (m) {
+    const c = m.content || {};
+    const scenes = (c.scenes || []).map(sc => ({ ...blankScene(), ...sc, photo_alt: sc.photo_alt || '',
+      choices: (sc.choices || []).map(ch => ({ text: ch.text || '', to: ch.to || null })) }));
+    const startIdx = scenes.findIndex(s => s.id === c.start);
+    if (startIdx > 0) scenes.unshift(scenes.splice(startIdx, 1)[0]);
+    base = { title: m.title || '', title_zh: m.title_zh || '', description: m.description || '',
+             credit: m.credit || '', scenes: scenes.length ? scenes : [blankScene()] };
+  }
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) {}
+  if (draft && Array.isArray(draft.scenes) && draft.scenes.length &&
+      confirm('You have an unsent draft of this story saved in this browser. Restore it? 是否還原未提交的草稿？')) {
+    story = draft;
+  } else {
+    story = base;
+    if (draft) clearDraft();
+  }
+  ['title', 'title_zh', 'description', 'credit'].forEach(k => $('s_' + k).value = story[k] || '');
+  $('s_consent').checked = false;
+  hide('problems'); hide('sendMsg');
+  render();
+}
+$('storyChoice').onchange = () => loadStory($('storyChoice').value);
+['title', 'title_zh', 'description', 'credit'].forEach(k =>
+  $('s_' + k).addEventListener('input', () => { story[k] = $('s_' + k).value; saveDraft(); }));
+
+// ---------- 5. DRAW THE SCENES ----------
+function sceneOptions(selected) {
+  return '<option value="">Go to… 前往…</option>' + story.scenes.map((sc, i) =>
+    `<option value="${esc(sc.id)}" ${sc.id === selected ? 'selected' : ''}>${i + 1}. ${esc(sc.name || 'Untitled scene')}</option>`).join('');
+}
+function placeOptions(selected) {
+  return '<option value="">No place 不連結地點</option>' + places.map(p =>
+    `<option value="${esc(p.id)}" ${p.id === selected ? 'selected' : ''}>${esc(p.title)}${zh(p.title_zh)}</option>`).join('');
+}
+function render() {
+  const n = story.scenes.length;
+  $('scenes').innerHTML = story.scenes.map((sc, i) => {
+    const photoNow = newPhotos[sc.id]
+      ? `<div class="muted">New photo chosen 已選新相片: ${esc(newPhotos[sc.id].name)}</div>`
+      : sc.photo ? `<div class="current"><img src="${esc(sc.photo)}" alt="">
+          <button class="link" type="button" data-action="rmPhoto" data-i="${i}">Remove photo 移除相片</button></div>` : '';
+    const choices = sc.choices.map((ch, j) => `
+      <div class="choice">
+        <input type="text" data-i="${i}" data-j="${j}" data-field="choiceText" value="${esc(ch.text)}"
+               placeholder="Choice, e.g. Ask about the rent" maxlength="160">
+        <select data-i="${i}" data-j="${j}" data-field="choiceTo">${sceneOptions(ch.to)}</select>
+        <button type="button" data-action="delChoice" data-i="${i}" data-j="${j}" aria-label="Remove choice">✕</button>
+      </div>`).join('');
+    return `<div class="scene">
+      <div class="scene-head">
+        <span><strong>Scene ${i + 1}${i === 0 ? ' · Start 開端' : ''}</strong>${sc.choices.length ? '' : '<span class="ending">Ending 結局</span>'}</span>
+        <span class="tools">
+          <button type="button" data-action="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
+          <button type="button" data-action="down" data-i="${i}" ${i === n - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+          <button type="button" data-action="delScene" data-i="${i}" aria-label="Delete scene">🗑</button>
+        </span>
+      </div>
+      <label>Scene name 場景名稱 <span class="hint">a short label, e.g. At the stall</span>
+        <input type="text" data-i="${i}" data-field="name" value="${esc(sc.name)}" maxlength="60"></label>
+      <label>Text 內容<textarea data-i="${i}" data-field="text">${esc(sc.text)}</textarea></label>
+      <div class="row">
+        <label>Place on the map 地圖位置 <span class="hint">optional</span>
+          <select data-i="${i}" data-field="place">${placeOptions(sc.place)}</select></label>
+        <label>Photo 相片 <span class="hint">optional</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" data-i="${i}" data-field="photoFile"></label>
+      </div>
+      ${photoNow}
+      <label>Photo description 相片描述 <span class="hint">needed if there's a photo</span>
+        <input type="text" data-i="${i}" data-field="photo_alt" value="${esc(sc.photo_alt)}" maxlength="200"></label>
+      <label>Choices 選項 <span class="hint">leave empty to make this scene an ending</span></label>
+      ${choices}
+      <button class="small" type="button" data-action="addChoice" data-i="${i}">＋ Add choice 新增選項</button>
+    </div>`;
+  }).join('');
+}
+
+$('scenes').addEventListener('input', e => {
+  const el = e.target, i = +el.dataset.i, f = el.dataset.field;
+  if (!f || isNaN(i)) return;
+  const sc = story.scenes[i];
+  if (f === 'name' || f === 'text' || f === 'photo_alt') sc[f] = el.value;
+  else if (f === 'choiceText') sc.choices[+el.dataset.j].text = el.value;
+  else return;
+  saveDraft();
+});
+$('scenes').addEventListener('change', e => {
+  const el = e.target, i = +el.dataset.i, f = el.dataset.field;
+  if (!f || isNaN(i)) return;
+  const sc = story.scenes[i];
+  if (f === 'place') sc.place = el.value || null;
+  else if (f === 'choiceTo') sc.choices[+el.dataset.j].to = el.value || null;
+  else if (f === 'photoFile') { if (el.files[0]) newPhotos[sc.id] = el.files[0]; render(); }
+  else if (f === 'name') {
+    // refresh the "Go to" lists so they show the new scene name
+    document.querySelectorAll('select[data-field=choiceTo]').forEach(s => {
+      const ch = story.scenes[+s.dataset.i].choices[+s.dataset.j];
+      s.innerHTML = sceneOptions(ch.to);
+    });
+  }
+  saveDraft();
+});
+$('scenes').addEventListener('click', e => {
+  const b = e.target.closest('[data-action]');
+  if (!b) return;
+  const i = +b.dataset.i, a = b.dataset.action, sc = story.scenes[i];
+  if (a === 'addChoice') sc.choices.push({ text: '', to: null });
+  if (a === 'delChoice') sc.choices.splice(+b.dataset.j, 1);
+  if (a === 'up' && i > 0) [story.scenes[i - 1], story.scenes[i]] = [story.scenes[i], story.scenes[i - 1]];
+  if (a === 'down' && i < story.scenes.length - 1) [story.scenes[i + 1], story.scenes[i]] = [story.scenes[i], story.scenes[i + 1]];
+  if (a === 'delScene') {
+    if (story.scenes.length === 1) return alert('A story needs at least one scene. 故事至少要有一個場景。');
+    if (!confirm('Delete this scene? Choices that lead to it will need a new destination. 確定刪除此場景？')) return;
+    story.scenes.splice(i, 1);
+    delete newPhotos[sc.id];
+    story.scenes.forEach(s => s.choices.forEach(c => { if (c.to === sc.id) c.to = null; }));
+  }
+  if (a === 'rmPhoto') sc.photo = null;
+  render(); saveDraft();
+});
+$('addScene').onclick = () => { story.scenes.push(blankScene()); render(); saveDraft(); };
+
+// ---------- 6. CHECK FOR PROBLEMS ----------
+function check() {
+  const errors = [], warnings = [];
+  if (!story.title.trim()) errors.push('Add a story title. 請填寫標題。');
+  if (!story.description.trim()) errors.push('Add a short description. 請填寫簡介。');
+  const ids = new Set(story.scenes.map(s => s.id));
+  story.scenes.forEach((sc, i) => {
+    const n = `Scene ${i + 1}`;
+    if (!sc.name.trim()) errors.push(`${n}: add a scene name.`);
+    if (!sc.text.trim()) errors.push(`${n}: add some text.`);
+    if ((sc.photo || newPhotos[sc.id]) && !sc.photo_alt.trim()) errors.push(`${n}: add a photo description.`);
+    sc.choices.forEach((c, j) => {
+      if (!c.text.trim()) errors.push(`${n}, choice ${j + 1}: write the choice.`);
+      if (!c.to || !ids.has(c.to)) errors.push(`${n}, choice ${j + 1}: choose which scene it goes to.`);
+      else if (c.to === sc.id) warnings.push(`${n}, choice ${j + 1} leads back to the same scene.`);
+    });
+  });
+  if (!story.scenes.some(s => !s.choices.length))
+    errors.push('The story needs at least one ending (a scene with no choices). 故事需要至少一個結局。');
+  const seen = new Set(), stack = [story.scenes[0].id];
+  while (stack.length) {
+    const id = stack.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const sc = story.scenes.find(s => s.id === id);
+    if (sc) sc.choices.forEach(c => { if (c.to) stack.push(c.to); });
+  }
+  story.scenes.forEach((sc, i) => {
+    if (!seen.has(sc.id)) warnings.push(`Scene ${i + 1} (${sc.name || 'untitled'}) can't be reached from the start.`);
+  });
+  return { errors, warnings };
+}
+function showProblems({ errors, warnings }) {
+  const box = $('problems');
+  if (!errors.length && !warnings.length) { box.style.display = 'none'; return; }
+  box.innerHTML =
+    (errors.length ? '<strong>Please fix 請修正:</strong><ul>' + errors.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '') +
+    (warnings.length ? '<strong>Please check 請留意:</strong><ul>' + warnings.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '');
+  box.style.display = 'block';
+}
+function buildContent(photoUrls) {
+  return {
+    start: story.scenes[0].id,
+    scenes: story.scenes.map(sc => {
+      const photo = photoUrls[sc.id] !== undefined ? photoUrls[sc.id] : (sc.photo || null);
+      return {
+        id: sc.id, name: sc.name.trim(), text: sc.text.trim(), place: sc.place || null,
+        photo, photo_alt: photo ? sc.photo_alt.trim() : null,
+        choices: sc.choices.map(c => ({ text: c.text.trim(), to: c.to }))
+      };
+    })
+  };
+}
+
+// ---------- 7. PREVIEW ----------
+$('previewBtn').onclick = async () => {
+  showProblems(check());
+  const win = window.open('about:blank', '_blank');
+  const urls = {};
+  for (const id of Object.keys(newPhotos)) {
+    try { const { blob } = await resizeImage(newPhotos[id], 1000, 0.7); urls[id] = await blobToDataURL(blob); }
+    catch (e) { urls[id] = null; }
+  }
+  const payload = { kind: 'story', title: story.title.trim() || 'Untitled story', title_zh: story.title_zh.trim(),
+                    description: story.description.trim(), credit: story.credit.trim(), content: buildContent(urls) };
+  try { localStorage.setItem('storyPreview', JSON.stringify(payload)); }
+  catch (e) {
+    Object.keys(urls).forEach(k => urls[k] = null);   // too big to store: preview without the new photos
+    payload.content = buildContent(urls);
+    localStorage.setItem('storyPreview', JSON.stringify(payload));
+  }
+  if (win) win.location.href = 'play.html?preview=1';
+  else location.href = 'play.html?preview=1';
+};
+
+// ---------- 8. SEND FOR APPROVAL ----------
+$('sendBtn').onclick = async () => {
+  const result = check();
+  showProblems(result);
+  if (result.errors.length) return say('sendMsg', 'Please fix the problems listed above first. 請先修正以上問題。', false);
+  if (!$('s_consent').checked) return say('sendMsg', 'Please tick the consent box. 請剔選同意聲明。', false);
+  $('sendBtn').disabled = true;
+  try {
+    const urls = {};
+    const ids = Object.keys(newPhotos).filter(id => story.scenes.some(s => s.id === id));
+    if (ids.length) say('sendMsg', 'Uploading photos… 上載相片中…', true);
+    for (const id of ids) {
+      const { blob } = await resizeImage(newPhotos[id], 1600, 0.82);
+      urls[id] = await uploadFile(blob, 'jpg', 'image/jpeg');
+    }
+    const data = {
+      kind: 'story',
+      title: story.title.trim(),
+      title_zh: story.title_zh.trim() || null,
+      description: story.description.trim(),
+      credit: story.credit.trim() || null,
+      content: buildContent(urls)
+    };
+    const { error } = await db.from('submissions').insert({ kind: 'module', target_id: targetId, data });
+    if (error) throw new Error('Could not send: ' + error.message);
+    clearDraft();
+    $('storyChoice').value = '';
+    loadStory(null);
+    say('sendMsg', 'Sent! Your instructor will review it. You can follow it under "My submissions" on the Contribute page. 已提交，待導師審批。', true);
+  } catch (err) {
+    say('sendMsg', err.message, false);
+  } finally {
+    $('sendBtn').disabled = false;
+  }
+};
+
+// ---------- 9. START ----------
+db.auth.onAuthStateChange((event, session) => { setTimeout(() => showApp(session?.user ?? null), 0); });
+db.auth.getSession().then(({ data }) => showApp(data.session?.user ?? null));
+</script>
+</body>
+</html>
