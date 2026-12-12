@@ -2,88 +2,353 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>City Cultures: Hong Kong</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>City Cultures: Hong Kong 城市文化地圖</title>
+<meta name="description" content="A living map of everyday Hong Kong, made by students of CUS3322 City Cultures, Department of Cultural Studies, Lingnan University.">
+<meta name="theme-color" content="#f2f2f7">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.7/build/pannellum.css">
 <style>
-  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
-  body { display: flex; flex-direction: column; }
-  button { font: inherit; cursor: pointer; }
-  header { padding: 10px 16px; background: #1f2937; color: #fff;
-           display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-  header h1 { margin: 0; font-size: 18px; flex: 1 1 auto; }
-  .filters { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 14px; }
-  .filters select { font-size: 14px; padding: 4px 6px; border-radius: 4px; border: 0; margin-left: 4px; max-width: 220px; }
-  #tourControls { display: none; gap: 6px; align-items: center; }
-  #playTour { background: #4f46e5; color: #fff; border: 0; border-radius: 4px; padding: 5px 10px; font-size: 14px; }
-  .header-link { background: #fff; color: #1f2937; text-decoration: none; padding: 5px 10px;
-                 border-radius: 4px; font-size: 14px; font-weight: 600; }
-  #count { font-size: 13px; color: #d1d5db; }
-  #message { display: none; background: #fee2e2; color: #991b1b; padding: 8px 16px; font-size: 14px; }
-  #hoodInfo { display: none; background: #eef2ff; padding: 10px 16px; font-size: 14px;
-              max-height: 30vh; overflow: auto; border-bottom: 1px solid #c7d2fe; }
-  #hoodInfo h2 { margin: 0; font-size: 16px; }
-  #hoodInfo p { margin: 6px 0; }
-  .hood-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
-  .muted { color: #6b7280; }
-  #mapWrap { flex: 1; position: relative; }
-  #map { position: absolute; inset: 0; }
-  .card h3 { margin: 0 0 6px; font-size: 15px; }
-  .zh { font-weight: normal; color: #555; }
-  .tag { display: inline-block; font-size: 12px; background: #e0e7ff;
-         color: #3730a3; padding: 2px 6px; border-radius: 4px; margin-right: 4px; }
-  .photo { display: block; width: 100%; height: 160px; object-fit: cover;
-           border-radius: 6px; margin: 8px 0 0; background: #eee; }
-  .card p { margin: 8px 0; }
-  .card audio { display: block; width: 100%; margin: 6px 0; }
-  .pano-btn { width: 100%; padding: 7px; border-radius: 6px; border: 1px solid #c7d2fe;
-              background: #eef2ff; color: #3730a3; margin: 4px 0; }
-  .credit { font-size: 11px; color: #777; }
-  .edit-link { display: inline-block; font-size: 12px; color: #4f46e5; margin-top: 4px; }
-  #tourPanel { display: none; position: absolute; left: 12px; right: 12px; bottom: 28px;
-               z-index: 1001; max-width: 420px; max-height: 50%; overflow: auto;
-               background: #fff; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,.25);
-               padding: 12px 14px; font-size: 14px; }
-  .tour-head { display: flex; justify-content: space-between; align-items: center;
-               font-size: 12px; color: #4f46e5; font-weight: 600; margin-bottom: 6px; }
-  .tour-head button { background: none; border: 0; font-size: 18px; color: #555; }
-  .intro { font-style: italic; color: #444; margin-top: 0; }
-  .tour-nav { display: flex; gap: 8px; margin-top: 8px; }
-  .tour-nav button { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #c7d2fe;
-                     background: #eef2ff; color: #3730a3; }
-  .tour-nav button:disabled { opacity: .4; cursor: default; }
+  :root {
+    --bg: #f2f2f7;
+    --label: #1d1d1f;
+    --label2: #6e6e73;
+    --label3: #8e8e93;
+    --sep: rgba(60, 60, 67, .18);
+    --fill: rgba(120, 120, 128, .12);
+    --fill2: rgba(120, 120, 128, .22);
+    --glass: rgba(255, 255, 255, .74);
+    --solid: #ffffff;
+    --blue: #007aff;
+    --red: #ff3b30;
+    --shadow: 0 12px 40px rgba(0, 0, 0, .12), 0 1px 3px rgba(0, 0, 0, .08);
+    --ease: cubic-bezier(.32, .72, 0, 1);
+    --sheet-top: 140px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --label: #f5f5f7;
+      --label2: #a1a1a6;
+      --label3: #8e8e93;
+      --sep: rgba(84, 84, 88, .6);
+      --fill: rgba(118, 118, 128, .24);
+      --fill2: rgba(118, 118, 128, .36);
+      --glass: rgba(30, 30, 32, .74);
+      --solid: #1c1c1e;
+      --blue: #0a84ff;
+      --red: #ff453a;
+      --shadow: 0 12px 40px rgba(0, 0, 0, .5), 0 1px 3px rgba(0, 0, 0, .4);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang HK", "PingFang TC", "Noto Sans HK", "Microsoft JhengHei", sans-serif;
+    color: var(--label); background: var(--bg); overflow: hidden;
+    -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .35; cursor: default; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--blue) 60%, transparent); outline-offset: 2px; }
+  svg { display: block; flex: 0 0 auto; }
+
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    backdrop-filter: saturate(180%) blur(22px);
+    box-shadow: var(--shadow);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass { background: var(--solid); }
+  }
+
+  /* ---------- Map ---------- */
+  #map { position: fixed; inset: 0; z-index: 0; background: var(--bg); }
+  .leaflet-container { font-family: inherit; }
+  .leaflet-control-zoom { border: 0 !important; border-radius: 12px !important; overflow: hidden; box-shadow: var(--shadow) !important; }
+  .leaflet-control-zoom a {
+    width: 38px !important; height: 38px !important; line-height: 38px !important;
+    background: var(--glass) !important; color: var(--label) !important;
+    -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+    border-bottom: .5px solid var(--sep) !important; font-weight: 400;
+  }
+  .leaflet-control-attribution {
+    background: var(--glass) !important; color: var(--label2);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-radius: 8px 0 0 0; font-size: 11px;
+  }
+  .leaflet-control-attribution a { color: var(--blue); }
+  .pin-wrap { background: none; border: 0; }
+  .pin {
+    width: 30px; height: 30px; border-radius: 50%; background: var(--c);
+    border: 2.5px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+    display: grid; place-items: center; font-size: 15px; line-height: 1;
+    transition: transform .25s var(--ease);
+  }
+  .pin.sel { transform: scale(1.35); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    position: fixed; z-index: 1000;
+    top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px;
+    border-radius: 22px; padding: 10px 12px;
+  }
+  .top-row { display: flex; align-items: center; gap: 12px; }
+  .brand { min-width: 0; flex: 0 1 auto; }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+  .brand h1 button { border: 0; background: none; padding: 0; text-align: left; font-weight: 700; white-space: nowrap; }
+  .brand p { margin: 1px 0 0; font-size: 12px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search { position: relative; flex: 1 1 auto; max-width: 400px; margin-left: auto; display: block; }
+  .search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--label3); pointer-events: none; }
+  .search input {
+    width: 100%; border: 0; border-radius: 11px; background: var(--fill);
+    padding: 9px 12px 9px 34px; font: inherit; font-size: 15px; color: var(--label);
+    -webkit-appearance: none; appearance: none;
+  }
+  .search input::placeholder { color: var(--label3); }
+  .actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px;
+    border: 0; border-radius: 999px; background: var(--fill); color: var(--label);
+    font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn.icon { width: 34px; padding: 0; justify-content: center; }
+  .segmented { display: inline-flex; background: var(--fill); border-radius: 10px; padding: 2px; }
+  .segmented button {
+    border: 0; background: transparent; padding: 0 10px; height: 30px; border-radius: 8px;
+    font-size: 13px; font-weight: 600;
+  }
+  .segmented button.on { background: var(--solid); box-shadow: 0 1px 4px rgba(0, 0, 0, .14); }
+  .chips {
+    display: flex; gap: 6px; margin: 10px -12px 0; padding: 0 12px 2px;
+    overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .theme-chips { display: contents; }
+  .chip {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
+    height: 32px; padding: 0 12px; border: 0; border-radius: 999px;
+    background: var(--fill); font-size: 13px; font-weight: 500; white-space: nowrap;
+  }
+  .chip .zh { opacity: .6; }
+  .chip.on { background: var(--label); color: var(--solid); }
+  .select-chip { padding: 0 4px 0 10px; position: relative; }
+  .select-chip select {
+    border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 600;
+    color: var(--blue); padding: 0 22px 0 2px; height: 32px; cursor: pointer;
+    -webkit-appearance: none; appearance: none; max-width: 240px;
+  }
+  .select-chip::after {
+    content: ""; position: absolute; right: 12px; top: 50%; width: 6px; height: 6px; margin-top: -5px;
+    border-right: 2px solid var(--blue); border-bottom: 2px solid var(--blue); transform: rotate(45deg);
+    pointer-events: none;
+  }
+  .select-chip select option { color: #1d1d1f; }
+
+  /* ---------- Sheet ---------- */
+  .sheet {
+    position: fixed; z-index: 1100; left: 12px; width: 380px;
+    top: var(--sheet-top); max-height: calc(100vh - var(--sheet-top) - 12px);
+    border-radius: 22px; overflow: hidden; display: flex; flex-direction: column;
+    transform: translateX(calc(-100% - 24px)); transition: transform .5s var(--ease);
+  }
+  .sheet.open { transform: none; }
+  .sheet-scroll { overflow-y: auto; min-height: 0; flex: 1 1 auto; overscroll-behavior: contain; }
+  .sheet-foot { display: none; gap: 8px; padding: 12px 16px 16px; border-top: .5px solid var(--sep); flex: 0 0 auto; }
+  .sheet-foot .wide-btn { margin: 0; }
+  .grabber { display: none; }
+  .round-btn {
+    position: absolute; top: 10px; z-index: 3; height: 30px; min-width: 30px; padding: 0 10px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    border: 0; border-radius: 999px; color: var(--label2); font-size: 15px; font-weight: 600;
+    background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  .sheet-close { right: 10px; padding: 0; width: 30px; }
+  .sheet-back { left: 10px; display: none; color: var(--blue); }
+  .hero { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--fill); }
+  .hero-space { height: 46px; }
+  .pad { padding: 14px 18px 22px; }
+  .title2 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; padding-right: 8px; }
+  .subtitle { margin-top: 3px; font-size: 17px; color: var(--label2); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 2px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px; border: 0; padding: 5px 11px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; color: var(--label);
+    background: color-mix(in srgb, var(--c, #8e8e93) 20%, transparent);
+  }
+  .body { font-size: 16px; line-height: 1.55; }
+  .body p { margin: 12px 0; }
+  .zh-block { color: var(--label2); }
+  .muted { color: var(--label2); font-size: 15px; line-height: 1.5; }
+  .sheet audio { display: block; width: 100%; margin: 10px 0; }
+  .wide-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+    margin: 10px 0; padding: 13px 16px; border: 0; border-radius: 13px;
+    font-size: 16px; font-weight: 600; text-decoration: none; text-align: center;
+    color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, transparent);
+  }
+  .wide-btn.filled { color: #fff; background: var(--blue); }
+  .footnote { margin: 12px 0 0; font-size: 12px; color: var(--label3); line-height: 1.4; }
+  .edit-link { display: inline-block; margin-top: 12px; font-size: 15px; color: var(--blue); text-decoration: none; }
+  .section-title { margin: 22px 4px 8px; font-size: 13px; font-weight: 600; color: var(--label2); }
+  .list { border-radius: 13px; overflow: hidden; background: var(--fill); }
+  .row {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px;
+    border: 0; background: transparent; text-align: left;
+  }
+  .row + .row { box-shadow: inset 56px .5px 0 -56px transparent, inset 0 .5px 0 var(--sep); }
+  .row:active { background: var(--fill); }
+  .glyph { width: 32px; height: 32px; border-radius: 50%; background: var(--c); display: grid; place-items: center; font-size: 16px; flex: 0 0 auto; }
+  .row-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .row-title { font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-sub { font-size: 13px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chev { color: var(--label3); font-size: 22px; line-height: 1; }
+  .tour-label { font-size: 13px; font-weight: 600; color: var(--blue); }
+  .progress { display: flex; gap: 4px; margin: 8px 0 14px; }
+  .progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--fill2); }
+  .progress span.done { background: var(--blue); }
+  .intro { font-style: italic; color: var(--label2); margin: 0 0 12px; }
+
+  /* ---------- Welcome ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 2000; display: none; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(0, 0, 0, .2);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .overlay.open { display: flex; animation: fade .3s ease both; }
+  .welcome {
+    width: 100%; max-width: 560px; max-height: calc(100vh - 32px); overflow-y: auto;
+    border-radius: 30px; padding: 32px 30px 24px; animation: rise .6s var(--ease) both;
+  }
+  .welcome .course { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--blue); }
+  .welcome h1 { margin: 0; font-size: 38px; line-height: 1.05; font-weight: 700; letter-spacing: -.03em; }
+  .welcome .zh-title { margin: 6px 0 20px; font-size: 22px; font-weight: 600; color: var(--label2); letter-spacing: .04em; }
+  .welcome p { margin: 0 0 12px; font-size: 16px; line-height: 1.55; }
+  .welcome p.zh { color: var(--label2); }
+  .welcome .stats { margin: 18px 0 20px; font-size: 14px; color: var(--label2); }
+  .welcome .stats strong { color: var(--label); }
+  .welcome-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .welcome-actions .wide-btn { flex: 1 1 200px; margin: 0; }
+  .welcome .dept { margin: 20px 0 0; font-size: 13px; color: var(--label3); }
+  @keyframes rise { from { opacity: 0; transform: translateY(28px) scale(.98); } }
+  @keyframes fade { from { opacity: 0; } }
+
+  /* ---------- 360° and messages ---------- */
   #panoModal { display: none; position: fixed; inset: 0; z-index: 3000; background: #000; }
   #pano { width: 100%; height: 100%; }
-  #panoClose { position: absolute; top: 12px; right: 12px; z-index: 3001; background: #fff;
-               border: 0; border-radius: 6px; padding: 8px 12px; }
+  #panoClose { top: max(14px, env(safe-area-inset-top)); right: 14px; color: var(--label); padding: 0 14px; height: 36px; }
+  .toast {
+    position: fixed; z-index: 1500; left: 50%; bottom: 24px; transform: translateX(-50%);
+    max-width: min(92vw, 520px); padding: 12px 16px; border-radius: 16px;
+    font-size: 14px; color: var(--red); display: none;
+  }
+  .toast.show { display: block; }
+
+  /* ---------- Phones ---------- */
+  @media (max-width: 700px) {
+    .topbar { left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top)); padding: 10px 10px 8px; border-radius: 20px; }
+    .top-row { flex-wrap: wrap; gap: 8px; }
+    .brand { flex: 1 1 auto; }
+    .brand h1 { font-size: 16px; }
+    .brand h1 button { white-space: normal; }
+    .brand p .long { display: none; }
+    .search { order: 3; flex: 1 1 100%; max-width: none; margin: 0; }
+    .btn .txt, #infoBtn { display: none; }
+    .btn { width: 34px; padding: 0; justify-content: center; }
+    .segmented button { padding: 0 8px; }
+    .chips { margin: 8px -10px 0; padding: 0 10px 2px; }
+    .leaflet-control-zoom { display: none; }
+    .sheet {
+      left: 0; right: 0; width: auto; top: auto; bottom: 0; max-height: 74vh;
+      border-radius: 22px 22px 0 0; transform: translateY(105%);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .grabber {
+      display: block; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 4;
+      width: 38px; height: 5px; border-radius: 3px; background: var(--fill2);
+    }
+    .welcome { padding: 26px 22px 20px; border-radius: 26px; }
+    .welcome h1 { font-size: 32px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>City Cultures: Hong Kong 城市文化地圖</h1>
-  <div class="filters">
-    <label>Neighbourhood 社區<select id="districtFilter"></select></label>
-    <label>Theme 主題<select id="themeFilter"></select></label>
-    <span id="tourControls">
-      <label>Tour 導覽<select id="tourSelect"></select></label>
-      <button id="playTour">▶ Play 播放</button>
-    </span>
-    <span id="count"></span>
-    <a class="header-link" href="play.html">🎮 Games 遊戲</a>
-    <a class="header-link" href="contribute.html">＋ Contribute 投稿</a>
+<div id="map" aria-label="Map of Hong Kong"></div>
+
+<header id="topbar" class="topbar glass">
+  <div class="top-row">
+    <div class="brand">
+      <h1><button id="brandBtn" type="button" aria-label="About this map">City Cultures: Hong Kong</button></h1>
+      <p>城市文化地圖<span class="long">, CUS3322 at Lingnan University</span></p>
+    </div>
+    <label class="search">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
+      <input id="search" type="search" placeholder="Search places 搜尋地點" aria-label="Search places" autocomplete="off">
+    </label>
+    <div class="actions">
+      <div class="segmented" role="group" aria-label="Map labels">
+        <button id="lblEN" type="button" class="on" aria-pressed="true">EN</button>
+        <button id="lblTC" type="button" aria-pressed="false">中</button>
+      </div>
+      <button class="btn" id="toursBtn" type="button" aria-label="Tours 導覽">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>
+        <span class="txt">Tours</span></button>
+      <a class="btn" href="play.html" aria-label="Games 遊戲">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="16" cy="11.3" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="13.8" r="1" fill="currentColor" stroke="none"/></svg>
+        <span class="txt">Games</span></a>
+      <a class="btn primary" href="contribute.html" aria-label="Contribute 投稿">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="txt">Contribute</span></a>
+      <button class="btn icon" id="infoBtn" type="button" aria-label="About this map 關於">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="chips">
+    <label class="chip select-chip"><span aria-hidden="true">📍</span><select id="hoodSelect" aria-label="Neighbourhood 社區"><option value="">All neighbourhoods 全部社區</option></select></label>
+    <span id="themeChips" class="theme-chips"></span>
   </div>
 </header>
-<div id="message"></div>
-<div id="hoodInfo" aria-live="polite"></div>
-<div id="mapWrap">
-  <div id="map"></div>
-  <div id="tourPanel" aria-live="polite"></div>
+
+<aside id="sheet" class="sheet glass" aria-hidden="true" aria-live="polite">
+  <div class="grabber" aria-hidden="true"></div>
+  <button class="round-btn sheet-back" id="sheetBack" type="button" data-act="back" aria-label="Back 返回">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
+  <button class="round-btn sheet-close" type="button" data-act="close" aria-label="Close 關閉">
+    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="sheet-scroll" id="sheetScroll"></div>
+  <div class="sheet-foot" id="sheetFoot"></div>
+</aside>
+
+<div id="welcome" class="overlay" role="dialog" aria-modal="true" aria-labelledby="wTitle">
+  <div class="welcome glass">
+    <p class="course">CUS3322 City Cultures</p>
+    <h1 id="wTitle">City Cultures: Hong Kong</h1>
+    <p class="zh-title">城市文化地圖</p>
+    <p>A living map of everyday Hong Kong: its markets, temples, shop signs and street sounds, and the people who keep them going.</p>
+    <p>It is designed for students' learning in <strong>CUS3322 City Cultures</strong>, a course offered by the Department of Cultural Studies, Lingnan University. The places, stories, sound clips and 360° views are created first by students from their fieldwork, and in time by the wider public too.</p>
+    <p class="zh">香港日常生活的活地圖：街市、廟宇、招牌、街頭聲音，以及守護它們的人。本網站為嶺南大學文化研究系「CUS3322 城市文化」課程的學習而設。地圖上的地點、故事、聲音及環迴影像，首先由修讀學生根據田野考察創作，日後亦會開放予公眾一同參與。</p>
+    <p class="stats" id="wStats">Loading the map… 載入中…</p>
+    <div class="welcome-actions">
+      <button class="wide-btn filled" id="wExplore" type="button">Explore the map 探索地圖</button>
+      <a class="wide-btn" href="contribute.html">Add your fieldwork 投稿</a>
+    </div>
+    <p class="dept">Department of Cultural Studies, Lingnan University<br>嶺南大學文化研究系</p>
+  </div>
 </div>
+
 <div id="panoModal" role="dialog" aria-label="360° view">
-  <button id="panoClose">✕ Close 關閉</button>
+  <button class="round-btn glass" id="panoClose" type="button">Close 關閉</button>
   <div id="pano"></div>
 </div>
+
+<div id="message" class="toast glass" role="status"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.7/build/pannellum.js"></script>
@@ -94,12 +359,50 @@ const SUPABASE_URL = 'https://jspmuqzuwivmrduiiywb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_WT3BjzYH1lHFEW6nt456_w_N9qAgNrd';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const TOURS_FILE = 'data/tours.json';
-const THEMES = ['Food', 'Markets', 'Signage', 'Religion', 'Public space',
-                'Migration', 'Housing', 'Heritage', 'Sound'];
+const THEMES = {
+  'Food':         { zh: '飲食',     color: '#FF9500', icon: '🍜' },
+  'Markets':      { zh: '街市',     color: '#FFCC00', icon: '🛍️' },
+  'Signage':      { zh: '招牌',     color: '#AF52DE', icon: '🪧' },
+  'Religion':     { zh: '宗教',     color: '#FF3B30', icon: '🛕' },
+  'Public space': { zh: '公共空間', color: '#34C759', icon: '🌳' },
+  'Migration':    { zh: '遷移',     color: '#30B0C7', icon: '🧳' },
+  'Housing':      { zh: '房屋',     color: '#5856D6', icon: '🏠' },
+  'Heritage':     { zh: '文化遺產', color: '#A2845E', icon: '🏛️' },
+  'Sound':        { zh: '聲音',     color: '#FF2D55', icon: '🎧' }
+};
+const theme = name => THEMES[name] || { zh: '', color: '#8E8E93', icon: '📍' };
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMobile = () => window.matchMedia('(max-width: 700px)').matches;
+const $ = id => document.getElementById(id);
 
-// ---------- 2. BASE MAP from the Lands Department ----------
-const map = L.map('map').setView([22.32, 114.17], 12);
+// ---------- 2. HELPERS ----------
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function paras(t) {
+  return esc(t).split(/\n\s*\n/).map(x => `<p>${x.replace(/\n/g, '<br>')}</p>`).join('');
+}
+function stopAudio(root) { root.querySelectorAll('audio').forEach(a => a.pause()); }
+function showMessage(text) {
+  const box = $('message');
+  const line = document.createElement('div');
+  line.textContent = text;
+  box.appendChild(line);
+  box.classList.add('show');
+}
+function loadJSON(file) {
+  return fetch(file, { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error(file); return r.json(); });
+}
+function layout() {
+  document.documentElement.style.setProperty('--sheet-top', ($('topbar').getBoundingClientRect().bottom + 12) + 'px');
+}
+window.addEventListener('resize', layout);
+
+// ---------- 3. MAP from the Lands Department ----------
+const map = L.map('map', { zoomControl: false }).setView([22.32, 114.17], 12);
+L.control.zoom({ position: 'bottomright' }).addTo(map);
 const api = 'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/';
 L.tileLayer(api + 'basemap/WGS84/{z}/{x}/{y}.png', {
   maxZoom: 20,
@@ -108,200 +411,342 @@ L.tileLayer(api + 'basemap/WGS84/{z}/{x}/{y}.png', {
 const labelsEN = L.tileLayer(api + 'label/hk/en/WGS84/{z}/{x}/{y}.png', { maxZoom: 20 });
 const labelsTC = L.tileLayer(api + 'label/hk/tc/WGS84/{z}/{x}/{y}.png', { maxZoom: 20 });
 labelsEN.addTo(map);
-L.control.layers({ 'English labels': labelsEN, '中文標籤': labelsTC }).addTo(map);
+function setLabels(lang) {
+  const tc = lang === 'tc';
+  map.removeLayer(tc ? labelsEN : labelsTC);
+  (tc ? labelsTC : labelsEN).addTo(map);
+  $('lblEN').classList.toggle('on', !tc); $('lblEN').setAttribute('aria-pressed', String(!tc));
+  $('lblTC').classList.toggle('on', tc);  $('lblTC').setAttribute('aria-pressed', String(tc));
+}
+$('lblEN').onclick = () => setLabels('en');
+$('lblTC').onclick = () => setLabels('tc');
 
-// ---------- 3. HELPERS ----------
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-function paras(t) {
-  return esc(t).split(/\n\s*\n/).map(x => `<p>${x.replace(/\n/g, '<br>')}</p>`).join('');
-}
-function zhName(x) { return x.title_zh ? ` <span class="zh">${esc(x.title_zh)}</span>` : ''; }
-function fillOptions(select, items, allLabel) {
-  select.innerHTML = `<option value="">${allLabel}</option>` +
-    items.map(i => `<option value="${esc(i.value)}">${esc(i.label)}</option>`).join('');
-}
-function showMessage(text) {
-  const box = document.getElementById('message');
-  const line = document.createElement('div');
-  line.textContent = text;
-  box.appendChild(line);
-  box.style.display = 'block';
-}
-function loadJSON(file) {
-  return fetch(file, { cache: 'no-store' })
-    .then(r => { if (!r.ok) throw new Error(file); return r.json(); });
-}
-function stopAudio(root) { root.querySelectorAll('audio').forEach(a => a.pause()); }
-
-// The card for a place: used in pins and in the tour panel
-function cardHTML(p) {
-  let h = `<h3>${esc(p.title)}${zhName(p)}</h3>
-    <span class="tag">${esc(p.district)}</span><span class="tag">${esc(p.theme)}</span>`;
-  if (p.photo) h += `<img class="photo" src="${esc(p.photo)}" alt="${esc(p.photo_alt || p.title)}" loading="lazy">`;
-  if (p.text) h += paras(p.text);
-  if (p.audio) h += `<audio controls preload="none" src="${esc(p.audio)}"></audio>`;
-  if (p.pano) h += `<button class="pano-btn" data-pano="${esc(p.id)}">🔭 View 360° 環迴影像</button>`;
-  if (p.credit) h += `<p class="credit">${esc(p.credit)}</p>`;
-  h += `<a class="edit-link" href="contribute.html?place=${encodeURIComponent(p.id)}">✏️ Suggest an edit 建議修改</a>`;
-  return h;
-}
-function wirePano(root) {
-  root.querySelectorAll('[data-pano]').forEach(b => {
-    b.onclick = () => openPano(places.find(x => x.id === b.dataset.pano));
-  });
-}
-
-// ---------- 4. PLACES, NEIGHBOURHOODS AND FILTERS ----------
+// ---------- 4. PLACES, PINS AND FILTERS ----------
 const pins = L.layerGroup().addTo(map);
-const districtFilter = document.getElementById('districtFilter');
-const themeFilter = document.getElementById('themeFilter');
-let places = [], hoods = [];
+const markers = new Map();
+const hoodSelect = $('hoodSelect');
+let places = [], hoods = [], tours = [], themeSel = '', selectedId = null;
+const byId = id => places.find(p => p.id === id);
 
-function draw() {
-  pins.clearLayers();
-  const d = districtFilter.value, t = themeFilter.value;
-  const shown = places.filter(p => (!d || p.district === d) && (!t || p.theme === t));
-  shown.forEach(p => {
-    L.marker([p.lat, p.lng])
-      .bindPopup(`<div class="card">${cardHTML(p)}</div>`, { minWidth: 240, maxWidth: 300 })
-      .addTo(pins);
+function iconFor(p, selected) {
+  const t = theme(p.theme);
+  return L.divIcon({
+    className: 'pin-wrap',
+    html: `<div class="pin${selected ? ' sel' : ''}" style="--c:${t.color}"><span>${t.icon}</span></div>`,
+    iconSize: [34, 34], iconAnchor: [17, 17]
   });
-  document.getElementById('count').textContent = `Showing ${shown.length} of ${places.length}`;
+}
+function draw() {
+  pins.clearLayers(); markers.clear();
+  const d = hoodSelect.value;
+  const shown = places.filter(p => (!d || p.district === d) && (!themeSel || p.theme === themeSel));
+  shown.forEach(p => {
+    const m = L.marker([p.lat, p.lng], { icon: iconFor(p, p.id === selectedId), title: p.title, alt: p.title, riseOnHover: true });
+    m.on('click', () => show(placeView(p), false));
+    m.addTo(pins);
+    markers.set(p.id, m);
+  });
   return shown;
 }
-
-function showHood() {
-  const box = document.getElementById('hoodInfo');
-  const h = hoods.find(x => x.name === districtFilter.value);
-  if (!h) { box.style.display = 'none'; map.invalidateSize(); return; }
-  const body = (h.intro ? paras(h.intro) : '') + (h.intro_zh ? paras(h.intro_zh) : '');
-  box.innerHTML = `<div class="hood-head"><h2>${esc(h.name)}${zhName({ title_zh: h.name_zh })}</h2>
-      <a class="edit-link" href="contribute.html?hood=${encodeURIComponent(h.id)}">✏️ Suggest an edit 建議修改</a></div>
-    ${body || '<p class="muted">No introduction yet. 尚未有介紹。</p>'}`;
-  box.style.display = 'block';
-  map.invalidateSize();
+function selectMarker(id) {
+  const old = selectedId && markers.get(selectedId);
+  if (old) old.setIcon(iconFor(byId(selectedId), false)).setZIndexOffset(0);
+  selectedId = id;
+  const now = id && markers.get(id);
+  if (now) now.setIcon(iconFor(byId(id), true)).setZIndexOffset(1000);
 }
-
-map.on('popupopen', e => wirePano(e.popup.getElement()));
-map.on('popupclose', e => { const el = e.popup.getElement(); if (el) stopAudio(el); });
-
-function setupPlaces(placeData, hoodData) {
-  hoods = hoodData;
-  places = placeData.filter(p => typeof p.lat === 'number' && typeof p.lng === 'number');
-  fillOptions(districtFilter,
-    hoods.map(h => ({ value: h.name, label: h.name + (h.name_zh ? ' ' + h.name_zh : '') })),
-    'All neighbourhoods 全部');
-  fillOptions(themeFilter, THEMES.map(t => ({ value: t, label: t })), 'All themes 全部');
-  districtFilter.addEventListener('change', () => {
-    showHood();
-    const shown = draw();
-    if (districtFilter.value && shown.length) map.flyToBounds(
-      L.latLngBounds(shown.map(p => [p.lat, p.lng])),
-      { padding: [40, 40], maxZoom: 16, animate: !reduceMotion });
-  });
-  themeFilter.addEventListener('change', draw);
+function renderChips() {
+  $('themeChips').innerHTML =
+    `<button class="chip${themeSel ? '' : ' on'}" type="button" data-theme="" aria-pressed="${!themeSel}">All themes 全部</button>` +
+    Object.entries(THEMES).map(([k, t]) =>
+      `<button class="chip${themeSel === k ? ' on' : ''}" type="button" data-theme="${esc(k)}" aria-pressed="${themeSel === k}">
+        <span aria-hidden="true">${t.icon}</span>${esc(k)} <span class="zh">${t.zh}</span></button>`).join('');
+}
+$('themeChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-theme]');
+  if (!b) return;
+  themeSel = b.dataset.theme;
+  renderChips(); draw();
+});
+hoodSelect.addEventListener('change', () => {
+  if (tour) endTour();
   draw();
+  const h = hoods.find(x => x.name === hoodSelect.value);
+  if (h) show(hoodView(h), false);
+  else { closeSheet(); fitAll(); }
+});
+
+// ---------- 5. MOVING THE MAP AROUND THE SHEET ----------
+function visibleBox() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const box = { left: 0, top: $('topbar').getBoundingClientRect().bottom, right: W, bottom: H };
+  if ($('sheet').classList.contains('open')) {
+    if (isMobile()) box.bottom = H - Math.min($('sheet').offsetHeight, H * 0.74);
+    else box.left = 12 + 380;
+  }
+  return box;
+}
+function focusOn(latlng, minZoom = 16) {
+  const z = Math.max(map.getZoom(), minZoom);
+  const b = visibleBox(), W = window.innerWidth, H = window.innerHeight;
+  const cx = (b.left + b.right) / 2, cy = (b.top + b.bottom) / 2;
+  const target = map.unproject(map.project(latlng, z).add([W / 2 - cx, H / 2 - cy]), z);
+  if (reduceMotion) map.setView(target, z); else map.flyTo(target, z, { duration: 0.8 });
+}
+function fitTo(list) {
+  if (!list.length) return;
+  const b = visibleBox(), W = window.innerWidth, H = window.innerHeight;
+  map.flyToBounds(L.latLngBounds(list.map(p => [p.lat, p.lng])), {
+    paddingTopLeft: [b.left + 40, b.top + 40], paddingBottomRight: [W - b.right + 40, H - b.bottom + 40],
+    maxZoom: 16, animate: !reduceMotion
+  });
+}
+function fitAll() { fitTo(places); }
+
+// ---------- 6. THE SHEET ----------
+const sheet = $('sheet');
+let stack = [], current = null;
+
+function show(view, push) {
+  if (push && current) stack.push(current); else if (!push) stack = [];
+  current = view;
+  render();
+}
+function render() {
+  stopAudio(sheet);
+  $('sheetScroll').innerHTML = current.html();
+  const foot = current.foot ? current.foot() : '';
+  $('sheetFoot').innerHTML = foot;
+  $('sheetFoot').style.display = foot ? 'flex' : 'none';
+  $('sheetBack').style.display = stack.length ? 'inline-flex' : 'none';
+  $('sheetScroll').scrollTop = 0;
+  sheet.classList.add('open');
+  sheet.setAttribute('aria-hidden', 'false');
+  if (current.onShow) requestAnimationFrame(current.onShow);
+}
+function back() { if (stack.length) { current = stack.pop(); render(); } }
+function closeSheet() {
+  stopAudio(sheet);
+  sheet.classList.remove('open');
+  sheet.setAttribute('aria-hidden', 'true');
+  stack = []; current = null;
+  selectMarker(null);
+  if (tour) { endTour(); fitAll(); }
 }
 
-// ---------- 5. 360° VIEWER ----------
-let panoViewer = null;
-function openPano(p) {
-  if (!p) return;
-  stopAudio(document);
-  document.getElementById('panoModal').style.display = 'block';
-  panoViewer = pannellum.viewer('pano', { type: 'equirectangular', panorama: p.pano, autoLoad: true });
+function rowHTML(p) {
+  const t = theme(p.theme);
+  return `<button class="row" type="button" data-place="${esc(p.id)}">
+    <span class="glyph" style="--c:${t.color}" aria-hidden="true">${t.icon}</span>
+    <span class="row-text"><span class="row-title">${esc(p.title)}${p.title_zh ? ' ' + esc(p.title_zh) : ''}</span>
+      <span class="row-sub">${esc(p.theme)} in ${esc(p.district)}</span></span>
+    <span class="chev" aria-hidden="true">›</span></button>`;
 }
-function closePano() {
-  if (panoViewer) { panoViewer.destroy(); panoViewer = null; }
-  document.getElementById('panoModal').style.display = 'none';
+function placeHTML(p, extraTop) {
+  const t = theme(p.theme);
+  return `${p.photo ? `<img class="hero" src="${esc(p.photo)}" alt="${esc(p.photo_alt || p.title)}">` : '<div class="hero-space"></div>'}
+  <div class="pad">
+    ${extraTop || ''}
+    <h2 class="title2">${esc(p.title)}</h2>
+    ${p.title_zh ? `<div class="subtitle">${esc(p.title_zh)}</div>` : ''}
+    <div class="tags">
+      <span class="tag" style="--c:${t.color}"><span aria-hidden="true">${t.icon}</span>${esc(p.theme)} ${t.zh}</span>
+      <button class="tag" type="button" data-hood="${esc(p.district)}">📍 ${esc(p.district)}</button>
+    </div>
+    ${p.text ? `<div class="body">${paras(p.text)}</div>` : ''}
+    ${p.audio ? `<audio controls preload="none" src="${esc(p.audio)}"></audio>` : ''}
+    ${p.pano ? `<button class="wide-btn" type="button" data-pano="${esc(p.id)}">View in 360° 環迴影像</button>` : ''}
+    ${p.credit ? `<p class="footnote">${esc(p.credit)}</p>` : ''}
+    <a class="edit-link" href="contribute.html?place=${encodeURIComponent(p.id)}">Suggest an edit 建議修改</a>
+  </div>`;
 }
-document.getElementById('panoClose').onclick = closePano;
+function placeView(p) {
+  return {
+    html: () => placeHTML(p),
+    onShow: () => { selectMarker(p.id); focusOn([p.lat, p.lng]); }
+  };
+}
+function hoodView(h) {
+  const list = () => places.filter(p => p.district === h.name).sort((a, b) => a.title.localeCompare(b.title));
+  return {
+    html: () => {
+      const items = list();
+      const body = (h.intro ? paras(h.intro) : '') + (h.intro_zh ? `<div class="zh-block">${paras(h.intro_zh)}</div>` : '');
+      return `<div class="hero-space"></div><div class="pad">
+        <h2 class="title2">${esc(h.name)}</h2>
+        ${h.name_zh ? `<div class="subtitle">${esc(h.name_zh)}</div>` : ''}
+        <div class="body">${body || '<p class="muted">No introduction yet. Students can write one from the Contribute page. 尚未有介紹。</p>'}</div>
+        <a class="edit-link" href="contribute.html?hood=${encodeURIComponent(h.id)}">${body ? 'Suggest an edit 建議修改' : 'Write the introduction 撰寫介紹'}</a>
+        <h3 class="section-title">${items.length} ${items.length === 1 ? 'place' : 'places'} 個地點</h3>
+        ${items.length ? `<div class="list">${items.map(rowHTML).join('')}</div>` : '<p class="muted">No places here yet.</p>'}
+      </div>`;
+    },
+    onShow: () => { selectMarker(null); fitTo(list()); }
+  };
+}
+function searchView(q) {
+  return {
+    isSearch: true,
+    html: () => {
+      const res = places.filter(p => [p.title, p.title_zh, p.district, p.theme, p.text]
+        .some(v => v && String(v).toLowerCase().includes(q))).slice(0, 50);
+      return `<div class="hero-space"></div><div class="pad">
+        <h2 class="title2">Results 搜尋結果</h2>
+        ${res.length ? `<h3 class="section-title">${res.length} ${res.length === 1 ? 'place' : 'places'}</h3><div class="list">${res.map(rowHTML).join('')}</div>`
+                     : `<p class="muted">No places match "${esc(q)}". Try a street, neighbourhood or theme. 找不到相關地點。</p>`}
+      </div>`;
+    },
+    onShow: () => selectMarker(null)
+  };
+}
+function toursView() {
+  return {
+    html: () => `<div class="hero-space"></div><div class="pad">
+      <h2 class="title2">Tours</h2><div class="subtitle">導覽</div>
+      <p class="muted">Walk through a sequence of places, one stop at a time. 逐站遊覽一系列地點。</p>
+      ${tours.length ? `<div class="list">${tours.map((t, i) => `<button class="row" type="button" data-tour="${i}">
+          <span class="glyph" style="--c:var(--blue)" aria-hidden="true">🧭</span>
+          <span class="row-text"><span class="row-title">${esc(t.title)}</span>
+            <span class="row-sub">${t.places.length} stops${t.title_zh ? ', ' + esc(t.title_zh) : ''}</span></span>
+          <span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>`
+        : '<p class="muted">No tours yet. 暫未有導覽。</p>'}
+    </div>`,
+    onShow: () => selectMarker(null)
+  };
+}
 
-// ---------- 6. TOURS ----------
-const tourSelect = document.getElementById('tourSelect');
-const panel = document.getElementById('tourPanel');
-let tours = [], tour = null, stopIndex = 0, routeLine = null;
+sheet.addEventListener('click', e => {
+  const el = e.target.closest('[data-place],[data-hood],[data-tour],[data-pano],[data-act]');
+  if (!el) return;
+  const d = el.dataset;
+  if (d.place) { const p = byId(d.place); if (p) show(placeView(p), true); }
+  else if (d.hood !== undefined) { hoodSelect.value = d.hood; hoodSelect.dispatchEvent(new Event('change')); }
+  else if (d.tour !== undefined) startTour(tours[+d.tour]);
+  else if (d.pano) openPano(byId(d.pano));
+  else if (d.act === 'back') back();
+  else if (d.act === 'close') closeSheet();
+  else if (d.act === 'prev' && tour && stopIndex > 0) { stopIndex--; render(); }
+  else if (d.act === 'next' && tour) {
+    if (stopIndex < tour.places.length - 1) { stopIndex++; render(); }
+    else closeSheet();
+  }
+});
+map.on('click', () => { if (current && !tour) closeSheet(); });
 
+$('search').addEventListener('input', () => {
+  const q = $('search').value.trim().toLowerCase();
+  if (!q) { if (current && current.isSearch) closeSheet(); return; }
+  if (tour) endTour();
+  show(searchView(q), false);
+});
+$('toursBtn').onclick = () => { if (tour) endTour(); show(toursView(), false); };
+
+// ---------- 7. TOURS ----------
+let tour = null, stopIndex = 0, routeLine = null;
 function setupTours(data) {
   const byTitle = new Map(places.map(p => [p.title, p]));
   tours = data.map(t => {
     const stops = t.stops || [];
     const missing = stops.filter(s => !byTitle.has(s));
-    if (missing.length) showMessage(`Tour "${t.title}": can't find ${missing.join(', ')}. ` +
-      'Each stop must match a place title exactly, including capitals.');
+    if (missing.length) showMessage(`Tour "${t.title}": can't find ${missing.join(', ')}. Each stop must match a place title exactly.`);
     return { ...t, places: stops.filter(s => byTitle.has(s)).map(s => byTitle.get(s)) };
   }).filter(t => t.places.length);
-  if (!tours.length) return;
-  tourSelect.innerHTML = tours.map((t, i) =>
-    `<option value="${i}">${esc(t.title)}${t.title_zh ? ' ' + esc(t.title_zh) : ''}</option>`).join('');
-  document.getElementById('tourControls').style.display = 'flex';
-  document.getElementById('playTour').addEventListener('click', () => startTour(tours[tourSelect.value]));
 }
-
+function tourView() {
+  return {
+    html: () => {
+      const p = tour.places[stopIndex], n = tour.places.length;
+      const top = `<div class="tour-label">${esc(tour.title)}, stop ${stopIndex + 1} of ${n}</div>
+        <div class="progress" aria-hidden="true">${tour.places.map((_, i) => `<span class="${i <= stopIndex ? 'done' : ''}"></span>`).join('')}</div>
+        ${stopIndex === 0 && tour.intro ? `<p class="intro">${esc(tour.intro)}</p>` : ''}`;
+      return placeHTML(p, top);
+    },
+    foot: () => `<button class="wide-btn" type="button" data-act="prev" ${stopIndex === 0 ? 'disabled' : ''}>Back 上一站</button>
+      <button class="wide-btn filled" type="button" data-act="next">${stopIndex === tour.places.length - 1 ? 'Finish 完成' : 'Next stop 下一站'}</button>`,
+    onShow: () => { const p = tour.places[stopIndex]; selectMarker(p.id); focusOn([p.lat, p.lng], 17); }
+  };
+}
 function startTour(t) {
   tour = t; stopIndex = 0;
-  districtFilter.value = ''; themeFilter.value = '';
-  showHood(); draw();
+  hoodSelect.value = ''; themeSel = ''; $('search').value = '';
+  renderChips(); draw();
   if (routeLine) routeLine.remove();
   routeLine = L.polyline(t.places.map(p => [p.lat, p.lng]),
-    { color: '#4f46e5', weight: 3, dashArray: '6 8' }).addTo(map);
-  panel.style.display = 'block';
-  showStop();
+    { color: getComputedStyle(document.documentElement).getPropertyValue('--blue').trim() || '#007aff',
+      weight: 5, opacity: .85, dashArray: '1 10', lineCap: 'round' }).addTo(map);
+  show(tourView(), false);
 }
-
-function showStop() {
-  const p = tour.places[stopIndex], n = tour.places.length, last = stopIndex === n - 1;
-  map.closePopup();
-  stopAudio(panel);
-  if (reduceMotion) map.setView([p.lat, p.lng], 17);
-  else map.flyTo([p.lat, p.lng], 17, { duration: 1.5 });
-  const intro = stopIndex === 0 && tour.intro ? `<p class="intro">${esc(tour.intro)}</p>` : '';
-  panel.innerHTML = `
-    <div class="tour-head"><span>${esc(tour.title)} · Stop ${stopIndex + 1} of ${n}</span>
-      <button id="endTour" aria-label="End tour">✕</button></div>
-    ${intro}
-    <div class="card">${cardHTML(p)}</div>
-    <div class="tour-nav">
-      <button id="prevStop" ${stopIndex === 0 ? 'disabled' : ''}>◀ Back 上一站</button>
-      <button id="nextStop">${last ? 'Finish 完成 ✓' : 'Next 下一站 ▶'}</button>
-    </div>`;
-  panel.scrollTop = 0;
-  wirePano(panel);
-  document.getElementById('endTour').onclick = endTour;
-  document.getElementById('prevStop').onclick = () => { stopIndex--; showStop(); };
-  document.getElementById('nextStop').onclick = () => { if (last) endTour(); else { stopIndex++; showStop(); } };
-}
-
 function endTour() {
   tour = null;
-  stopAudio(panel);
-  panel.style.display = 'none';
   if (routeLine) { routeLine.remove(); routeLine = null; }
-  if (places.length) map.flyToBounds(L.latLngBounds(places.map(p => [p.lat, p.lng])),
-    { padding: [40, 40], maxZoom: 14, animate: !reduceMotion });
 }
+
+// ---------- 8. 360° VIEWER ----------
+let panoViewer = null;
+function openPano(p) {
+  if (!p) return;
+  stopAudio(document);
+  $('panoModal').style.display = 'block';
+  panoViewer = pannellum.viewer('pano', { type: 'equirectangular', panorama: p.pano, autoLoad: true });
+}
+function closePano() {
+  if (panoViewer) { panoViewer.destroy(); panoViewer = null; }
+  $('panoModal').style.display = 'none';
+}
+$('panoClose').onclick = closePano;
+
+// ---------- 9. WELCOME ----------
+let lastFocus = null;
+function openWelcome() {
+  lastFocus = document.activeElement;
+  $('welcome').classList.add('open');
+  setTimeout(() => $('wExplore').focus(), 50);
+}
+function closeWelcome() {
+  $('welcome').classList.remove('open');
+  try { localStorage.setItem('cc_welcome_seen', '1'); } catch (e) {}
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+$('wExplore').onclick = closeWelcome;
+$('welcome').addEventListener('click', e => { if (e.target === $('welcome')) closeWelcome(); });
+$('infoBtn').onclick = openWelcome;
+$('brandBtn').onclick = openWelcome;
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (panoViewer) closePano();
-  else if (tour) endTour();
+  if ($('welcome').classList.contains('open')) closeWelcome();
+  else if (panoViewer) closePano();
+  else if (current) closeSheet();
 });
 
-// ---------- 7. START ----------
+// ---------- 10. START ----------
 async function start() {
-  const [pl, nb] = await Promise.all([
+  layout();
+  let seen = false;
+  try { seen = localStorage.getItem('cc_welcome_seen') === '1'; } catch (e) {}
+  if (!seen) openWelcome();
+
+  const [pl, nb, md] = await Promise.all([
     db.from('places').select('*'),
-    db.from('neighbourhoods').select('*').order('name')
+    db.from('neighbourhoods').select('*').order('name'),
+    db.from('modules').select('id', { count: 'exact', head: true })
   ]);
   if (pl.error || nb.error) {
     console.error(pl.error || nb.error);
+    $('wStats').textContent = 'The map data could not load. Please try again later. 未能載入地圖資料。';
     showMessage('Could not load the map data. If the Supabase project has been paused, sign in at supabase.com and restore it.');
     return;
   }
-  setupPlaces(pl.data, nb.data);
+  places = pl.data.filter(p => typeof p.lat === 'number' && typeof p.lng === 'number');
+  hoods = nb.data;
+  hoodSelect.innerHTML = '<option value="">All neighbourhoods 全部社區</option>' +
+    hoods.map(h => `<option value="${esc(h.name)}">${esc(h.name)}${h.name_zh ? ' ' + esc(h.name_zh) : ''}</option>`).join('');
+  renderChips();
+  draw();
+  layout();
+  $('search').placeholder = `Search ${places.length} places 搜尋地點`;
+  const stories = md && !md.error ? (md.count || 0) : 0;
+  $('wStats').innerHTML = `So far: <strong>${places.length}</strong> places, <strong>${hoods.length}</strong> neighbourhoods and <strong>${stories}</strong> ${stories === 1 ? 'story' : 'stories'}.<br>現有 ${places.length} 個地點、${hoods.length} 個社區、${stories} 個故事。`;
   try { setupTours(await loadJSON(TOURS_FILE)); }
   catch (e) { showMessage('Could not load data/tours.json. Check the file name, and look for a missing comma or quote mark.'); }
 }
