@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City Cultures: Hong Kong</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { padding: 10px 16px; background: #1f2937; color: #fff; }
+  header h1 { margin: 0; font-size: 18px; }
+  #map { flex: 1; }
+  .popup h3 { margin: 0 0 6px; font-size: 15px; }
+  .tag { display: inline-block; font-size: 12px; background: #e0e7ff;
+         color: #3730a3; padding: 2px 6px; border-radius: 4px; margin-right: 4px; }
+</style>
+</head>
+<body>
+<header><h1>City Cultures: Hong Kong 城市文化地圖</h1></header>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ---------- 1. PLACES: copy one { ... }, block to add a new pin ----------
+const places = [
+  { title: "Apliu Street", district: "Sham Shui Po", theme: "Markets",
+    lat: 22.3297, lng: 114.1636,
+    text: "Test pin: street trading and second-hand electronics." },
+  { title: "Tin Hau Temple", district: "Yau Ma Tei", theme: "Religion",
+    lat: 22.3104, lng: 114.1702,
+    text: "Test pin: temple, square and the life around it." },
+  { title: "Graham Street Market", district: "Central", theme: "Food",
+    lat: 22.2829, lng: 114.1545,
+    text: "Test pin: one of the oldest street markets on the island." }
+];
+
+// ---------- 2. BASE MAP from the Lands Department ----------
+const map = L.map('map').setView([22.32, 114.17], 12);
+const api = 'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/';
+L.tileLayer(api + 'basemap/WGS84/{z}/{x}/{y}.png', {
+  maxZoom: 20,
+  attribution: '&copy; Map from Lands Department'
+}).addTo(map);
+const labelsEN = L.tileLayer(api + 'label/hk/en/WGS84/{z}/{x}/{y}.png', { maxZoom: 20 });
+const labelsTC = L.tileLayer(api + 'label/hk/tc/WGS84/{z}/{x}/{y}.png', { maxZoom: 20 });
+labelsEN.addTo(map);
+L.control.layers({ 'English labels': labelsEN, '中文標籤': labelsTC }).addTo(map);
+
+// ---------- 3. PUT THE PINS ON THE MAP ----------
+places.forEach(p => {
+  L.marker([p.lat, p.lng]).addTo(map).bindPopup(
+    `<div class="popup"><h3>${p.title}</h3>
+     <span class="tag">${p.district}</span><span class="tag">${p.theme}</span>
+     <p>${p.text}</p></div>`
+  );
+});
+</script>
+</body>
+</html>
