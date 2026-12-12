@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Contribute · City Cultures: Hong Kong</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="app.css">
@@ -36,6 +36,7 @@
       <button data-tab="hoodTab">🏙️ Neighbourhood pages 社區介紹</button>
       <button data-tab="mineTab">📋 My submissions 我的投稿</button>
       <a href="story.html">📖 Write a story 寫故事</a>
+      <a href="tour.html">🧭 Write a tour 製作導覽</a>
     </div>
 
     <section id="placeTab" class="box tab">
@@ -416,6 +417,11 @@ $('hoodForm').onsubmit = async e => {
 };
 
 // ---------- 9. MY SUBMISSIONS ----------
+function kindLabel(s) {
+  if (s.kind === 'place') return 'Place 地點';
+  if (s.kind === 'neighbourhood') return 'Neighbourhood page 社區介紹';
+  return s.data && s.data.kind === 'tour' ? 'Tour 導覽' : 'Story 故事';
+}
 async function loadMine() {
   if (!user) return;
   const { data, error } = await db.from('submissions').select('*')
@@ -423,10 +429,9 @@ async function loadMine() {
   if (error) { $('mine').innerHTML = `<p class="muted">Could not load: ${esc(error.message)}</p>`; return; }
   if (!data.length) { $('mine').innerHTML = '<p class="muted">Nothing yet. 尚未有投稿。</p>'; return; }
   const label = { pending: 'Waiting for review 待審批', approved: 'Approved 已批准', rejected: 'Not approved 未獲批准' };
-  const kindLabel = { place: 'Place 地點', neighbourhood: 'Neighbourhood page 社區介紹', module: 'Story 故事' };
   $('mine').innerHTML = data.map(s => {
     const name = s.kind === 'neighbourhood' ? s.data.name : s.data.title;
-    const what = (s.target_id ? 'Edit 修改' : 'New 新增') + ' · ' + (kindLabel[s.kind] || s.kind);
+    const what = (s.target_id ? 'Edit 修改' : 'New 新增') + ' · ' + kindLabel(s);
     return `<div class="sub"><strong>${esc(name)}</strong><span class="badge ${s.status}">${label[s.status]}</span>
       <div class="muted">${what} · ${new Date(s.created_at).toLocaleString('en-HK')}</div>
       ${s.note ? `<div class="note">Instructor's note 導師留言: ${esc(s.note)}</div>` : ''}
