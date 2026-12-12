@@ -1,18 +1,45 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="lang-en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Games and stories · City Cultures: Hong Kong</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Games and tours · City Cultures: Hong Kong</title>
+<meta name="description" content="Interactive stories and tours made by students of CUS3322 City Cultures, Department of Cultural Studies, Lingnan University.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Games and tours · City Cultures: Hong Kong 城市文化地圖">
+<meta property="og:description" content="Interactive stories and tours made by students of CUS3322 City Cultures, Department of Cultural Studies, Lingnan University.">
+<meta property="og:url" content="https://jamiechau-hk.github.io/map/play.html">
+<meta property="og:image" content="https://jamiechau-hk.github.io/map/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+  (function () {
+    var l = 'en';
+    try { l = localStorage.getItem('cc_lang') || ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en'); } catch (e) {}
+    document.documentElement.className = 'lang-' + l;
+    document.documentElement.lang = l === 'zh' ? 'zh-HK' : 'en';
+  })();
+</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="app.css">
+<style>
+  .section-head { margin: 24px 4px 10px; font-size: 13px; font-weight: 600; color: var(--label2); }
+  .game .play { flex: 0 0 auto; }
+  .kind.tour { background: color-mix(in srgb, var(--green) 20%, transparent); color: var(--label); }
+  .meta { margin-top: 4px; font-size: 13px; color: var(--label2); }
+</style>
 </head>
 <body>
 <header>
-  <h1>Games and stories 遊戲與故事</h1>
-  <a href="./">← Map 地圖</a>
+  <h1 id="pageTitle">Games and tours</h1>
+  <a href="./" id="backLink">← Map</a>
 </header>
-<main id="main"><p class="muted">Loading… 載入中…</p></main>
+<main>
+  <div class="tabs" role="group" aria-label="Language 語言">
+    <button type="button" id="langEN">English</button>
+    <button type="button" id="langZH">中文</button>
+  </div>
+  <div id="main"><p class="muted">Loading…</p></div>
+</main>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -21,71 +48,136 @@
 const SUPABASE_URL = 'https://jspmuqzuwivmrduiiywb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_WT3BjzYH1lHFEW6nt456_w_N9qAgNrd';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const KINDS = { story: 'Branching story 分支故事', tour: 'Tour 導覽', where: 'Where in HK? 猜猜在哪裡', quiz: 'Quiz 問答' };
 const main = document.getElementById('main');
-let placesById = new Map(), sceneMap = null;
+const $ = id => document.getElementById(id);
+let placesById = new Map(), sceneMap = null, listData = null, rerender = () => {};
 
-// ---------- 2. HELPERS ----------
+// ---------- 2. LANGUAGE ----------
+const STR = {
+  en: {
+    docTitle: 'Games and tours · City Cultures: Hong Kong', pageTitle: 'Games and tours', back: '← Map',
+    loading: 'Loading…', loadFail: 'The games could not load. Please try again later.',
+    none: 'No games or tours yet. Students can make one from the Contribute page.',
+    stories: 'Stories', tours: 'Tours', kindStory: 'Branching story', kindTour: 'Tour',
+    play: 'Play', startTour: 'Start on the map', stops: v => v.n === 1 ? '1 stop' : `${v.n} stops`,
+    previewBanner: 'Preview: not published yet.', noScenes: 'This story has no scenes yet.',
+    theEnd: 'The end', endNote: "This is one of the story's endings. Play again to find the others.",
+    again: 'Play again', backStep: 'Back', allGames: 'All games and tours', suggest: 'Suggest an edit',
+    closePreview: 'Close preview', notFound: 'This game could not be found.', seeAll: 'See all games and tours',
+    noPreview: 'No preview found. Go back and click Preview again.', comingSoon: 'This type of game is coming soon.'
+  },
+  zh: {
+    docTitle: '遊戲與導覽 · 城市文化地圖', pageTitle: '遊戲與導覽', back: '← 地圖',
+    loading: '載入中…', loadFail: '未能載入遊戲，請稍後再試。',
+    none: '暫未有遊戲或導覽，同學可在投稿頁製作。',
+    stories: '故事', tours: '導覽', kindStory: '分支故事', kindTour: '導覽',
+    play: '開始', startTour: '在地圖上開始', stops: v => `${v.n} 個站`,
+    previewBanner: '預覽：尚未公開。', noScenes: '此故事尚未有場景。',
+    theEnd: '完', endNote: '這是其中一個結局，再玩一次發掘其他結局。',
+    again: '重玩', backStep: '上一步', allGames: '所有遊戲及導覽', suggest: '建議修改',
+    closePreview: '關閉預覽', notFound: '找不到此遊戲。', seeAll: '查看所有遊戲及導覽',
+    noPreview: '找不到預覽，請返回並再按「預覽」。', comingSoon: '此類遊戲即將推出。'
+  }
+};
+let lang = document.documentElement.classList.contains('lang-zh') ? 'zh' : 'en';
+function t(key, v) {
+  const s = STR[lang][key] !== undefined ? STR[lang][key] : STR.en[key];
+  return typeof s === 'function' ? s(v || {}) : s;
+}
+const nameOf = x => (lang === 'zh' && x.title_zh) ? x.title_zh : x.title;
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem('cc_lang', l); } catch (e) {}
+  document.documentElement.className = 'lang-' + l;
+  document.documentElement.lang = l === 'zh' ? 'zh-HK' : 'en';
+  $('langEN').classList.toggle('active', l === 'en');
+  $('langZH').classList.toggle('active', l === 'zh');
+  $('pageTitle').textContent = t('pageTitle');
+  $('backLink').textContent = t('back');
+  if (!document.title.includes('·') || document.title.startsWith('Games') || document.title.startsWith('遊戲')) document.title = t('docTitle');
+  rerender();
+}
+$('langEN').onclick = () => setLang('en');
+$('langZH').onclick = () => setLang('zh');
+
+// ---------- 3. HELPERS ----------
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-function paras(t) {
-  return esc(t).split(/\n\s*\n/).map(x => `<p>${x.replace(/\n/g, '<br>')}</p>`).join('');
+function paras(s) {
+  return esc(s).split(/\n\s*\n/).map(x => `<p>${x.replace(/\n/g, '<br>')}</p>`).join('');
 }
 
-// ---------- 3. LIST OF GAMES ----------
-async function listModules() {
-  const { data, error } = await db.from('modules')
-    .select('id,kind,title,title_zh,description,credit').order('created_at', { ascending: false });
-  if (error) { main.innerHTML = '<div class="box">Could not load the games. Please try again later.</div>'; return; }
-  if (!data.length) {
-    main.innerHTML = '<div class="box"><p class="muted">No games yet. Students can write one from the Contribute page. 暫未有遊戲。</p></div>';
-    return;
-  }
-  main.innerHTML = data.map(m => `<div class="box game"><div>
-      <span class="kind">${esc(KINDS[m.kind] || m.kind)}</span>
-      <h3>${esc(m.title)}${m.title_zh ? ' <span class="muted">' + esc(m.title_zh) + '</span>' : ''}</h3>
+// ---------- 4. LIST OF GAMES AND TOURS ----------
+function card(m) {
+  const isTour = m.kind === 'tour';
+  const stops = isTour ? ((m.content && m.content.stops) || []).length : 0;
+  const link = isTour
+    ? `<a class="play" href="./?tour=${encodeURIComponent(m.id)}">▶ ${esc(t('startTour'))}</a>`
+    : `<a class="play" href="play.html?id=${encodeURIComponent(m.id)}">▶ ${esc(t('play'))}</a>`;
+  return `<div class="box game"><div>
+      <span class="kind${isTour ? ' tour' : ''}">${esc(isTour ? t('kindTour') : t('kindStory'))}</span>
+      <h3>${esc(nameOf(m))}</h3>
       ${m.description ? `<div class="muted">${esc(m.description)}</div>` : ''}
-      ${m.credit ? `<div class="credit">${esc(m.credit)}</div>` : ''}</div>
-    <a class="play" href="play.html?id=${encodeURIComponent(m.id)}">▶ Play 開始</a></div>`).join('');
+      ${isTour ? `<div class="meta">${esc(t('stops', { n: stops }))}</div>` : ''}
+      ${m.credit ? `<div class="credit">${esc(m.credit)}</div>` : ''}
+    </div>${link}</div>`;
+}
+function renderList() {
+  if (!listData) return;
+  if (!listData.length) { main.innerHTML = `<div class="box"><p class="muted">${esc(t('none'))}</p></div>`; return; }
+  const stories = listData.filter(m => m.kind === 'story');
+  const tours = listData.filter(m => m.kind === 'tour');
+  main.innerHTML =
+    (stories.length ? `<h2 class="section-head">${esc(t('stories'))}</h2>${stories.map(card).join('')}` : '') +
+    (tours.length ? `<h2 class="section-head">${esc(t('tours'))}</h2>${tours.map(card).join('')}` : '');
+}
+async function listModules() {
+  rerender = renderList;
+  const { data, error } = await db.from('modules')
+    .select('id,kind,title,title_zh,description,credit,content').order('created_at', { ascending: false });
+  if (error) { main.innerHTML = `<div class="box"><p class="muted">${esc(t('loadFail'))}</p></div>`; return; }
+  listData = data;
+  renderList();
 }
 
-// ---------- 4. BRANCHING STORY PLAYER ----------
+// ---------- 5. BRANCHING STORY PLAYER ----------
 function playStory(m, preview) {
   const content = m.content || {};
   const list = content.scenes || [];
   const scenes = new Map(list.map(s => [s.id, s]));
   const startId = content.start || (list[0] && list[0].id);
   const history = [];
-  document.title = m.title + ' · City Cultures: Hong Kong';
+  let cur = startId;
+  document.title = nameOf(m) + ' · City Cultures: Hong Kong';
 
-  function show(id) {
+  function show(id, keepScroll) {
+    cur = id;
     const sc = scenes.get(id);
     if (sceneMap) { sceneMap.remove(); sceneMap = null; }
-    if (!sc) { main.innerHTML = '<div class="box">This story has no scenes yet. 此故事尚未有場景。</div>'; return; }
+    if (!sc) { main.innerHTML = `<div class="box"><p class="muted">${esc(t('noScenes'))}</p></div>`; return; }
     const place = sc.place ? placesById.get(sc.place) : null;
     const choices = (sc.choices || []).filter(c => scenes.has(c.to));
     const endLink = preview
-      ? '<button class="link" id="closeBtn">Close preview 關閉預覽</button>'
-      : '<a href="play.html">All games 所有遊戲</a>';
-    const editLink = !preview && m.id
-      ? `<a href="story.html?id=${encodeURIComponent(m.id)}">✏️ Suggest an edit 建議修改</a>` : '';
+      ? `<button class="link" id="closeBtn">${esc(t('closePreview'))}</button>`
+      : `<a href="play.html">${esc(t('allGames'))}</a>`;
+    const editLink = !preview && m.id ? `<a href="story.html?id=${encodeURIComponent(m.id)}">${esc(t('suggest'))}</a>` : '';
     main.innerHTML = `
-      ${preview ? '<div class="banner">Preview: not published yet. 預覽：尚未公開。</div>' : ''}
+      ${preview ? `<div class="banner">${esc(t('previewBanner'))}</div>` : ''}
       <div class="box scene">
-        <div class="story-title">${esc(m.title)}${m.title_zh ? ' ' + esc(m.title_zh) : ''}</div>
+        <div class="story-title">${esc(nameOf(m))}</div>
         <h2>${esc(sc.name)}</h2>
         ${sc.photo ? `<img src="${esc(sc.photo)}" alt="${esc(sc.photo_alt || '')}">` : ''}
         ${paras(sc.text)}
-        ${place ? `<div class="place-name">📍 ${esc(place.title)}${place.title_zh ? ' ' + esc(place.title_zh) : ''}</div><div id="sceneMap"></div>` : ''}
+        ${place ? `<div class="place-name">📍 ${esc(nameOf(place))}</div><div id="sceneMap"></div>` : ''}
         ${choices.length
           ? '<div class="choices">' + choices.map(c => `<button data-to="${esc(c.to)}">${esc(c.text)}</button>`).join('') + '</div>'
-          : `<div class="end"><strong>The end 完</strong>
-               <p class="muted">This is one of the story's endings. Play again to find the others. 這是其中一個結局，再玩一次發掘其他結局。</p>
-               <button class="play" id="again">↺ Play again 重玩</button></div>`}
+          : `<div class="end"><strong>${esc(t('theEnd'))}</strong>
+               <p class="muted">${esc(t('endNote'))}</p>
+               <button class="play" id="again">↺ ${esc(t('again'))}</button></div>`}
         <div class="nav">
-          <span>${history.length ? '<button class="link" id="back">◀ Back 上一步</button>' : ''}</span>
+          <span>${history.length ? `<button class="link" id="back">◀ ${esc(t('backStep'))}</button>` : ''}</span>
           <span>${editLink} ${endLink}</span>
         </div>
         ${m.credit ? `<div class="credit">${esc(m.credit)}</div>` : ''}
@@ -93,44 +185,44 @@ function playStory(m, preview) {
     if (place) {
       sceneMap = L.map('sceneMap', { scrollWheelZoom: false }).setView([place.lat, place.lng], 17);
       const api = 'https://mapapi.hkmapservice.gov.hk/gs/api/v1.0.0/xyz/';
-      L.tileLayer(api + 'basemap/WGS84/{z}/{x}/{y}.png',
-        { maxZoom: 20, attribution: '&copy; Map from Lands Department' }).addTo(sceneMap);
-      L.tileLayer(api + 'label/hk/en/WGS84/{z}/{x}/{y}.png', { maxZoom: 20 }).addTo(sceneMap);
+      L.tileLayer(api + 'basemap/WGS84/{z}/{x}/{y}.png', { maxZoom: 20, attribution: '&copy; Map from Lands Department' }).addTo(sceneMap);
+      L.tileLayer(api + `label/hk/${lang === 'zh' ? 'tc' : 'en'}/WGS84/{z}/{x}/{y}.png`, { maxZoom: 20 }).addTo(sceneMap);
       L.marker([place.lat, place.lng]).addTo(sceneMap);
     }
     main.querySelectorAll('[data-to]').forEach(b => b.onclick = () => {
       history.push(id); show(b.dataset.to); window.scrollTo(0, 0);
     });
-    const back = document.getElementById('back');
-    if (back) back.onclick = () => show(history.pop());
-    const again = document.getElementById('again');
-    if (again) again.onclick = () => { history.length = 0; show(startId); window.scrollTo(0, 0); };
-    const closeBtn = document.getElementById('closeBtn');
-    if (closeBtn) closeBtn.onclick = () => window.close();
+    const back = $('back'); if (back) back.onclick = () => show(history.pop());
+    const again = $('again'); if (again) again.onclick = () => { history.length = 0; show(startId); window.scrollTo(0, 0); };
+    const closeBtn = $('closeBtn'); if (closeBtn) closeBtn.onclick = () => window.close();
+    if (!keepScroll) window.scrollTo(0, 0);
   }
+  rerender = () => show(cur, true);
   show(startId);
 }
 
-// ---------- 5. START ----------
+// ---------- 6. START ----------
 async function start() {
+  setLang(lang);
   const { data: pl } = await db.from('places').select('id,title,title_zh,lat,lng');
   placesById = new Map((pl || []).map(p => [p.id, p]));
   const q = new URLSearchParams(location.search);
   if (q.get('preview')) {
     let m = null;
     try { m = JSON.parse(localStorage.getItem('storyPreview') || 'null'); } catch (e) {}
-    if (!m) { main.innerHTML = '<div class="box">No preview found. Go back and click Preview again.</div>'; return; }
+    if (!m) { main.innerHTML = `<div class="box"><p class="muted">${esc(t('noPreview'))}</p></div>`; return; }
     return playStory(m, true);
   }
   if (q.get('id')) {
     const { data, error } = await db.from('modules').select('*').eq('id', q.get('id')).maybeSingle();
     if (error || !data) {
-      main.innerHTML = '<div class="box">Sorry, this game could not be found. <a href="play.html">See all games</a></div>';
-      return;
+      rerender = () => { main.innerHTML = `<div class="box"><p class="muted">${esc(t('notFound'))} <a href="play.html">${esc(t('seeAll'))}</a></p></div>`; };
+      return rerender();
     }
+    if (data.kind === 'tour') { location.replace('./?tour=' + encodeURIComponent(data.id)); return; }
     if (data.kind === 'story') return playStory(data, false);
-    main.innerHTML = '<div class="box">This type of game is coming soon. <a href="play.html">See all games</a></div>';
-    return;
+    rerender = () => { main.innerHTML = `<div class="box"><p class="muted">${esc(t('comingSoon'))} <a href="play.html">${esc(t('seeAll'))}</a></p></div>`; };
+    return rerender();
   }
   listModules();
 }
