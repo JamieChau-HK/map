@@ -1,1 +1,9 @@
 
+[
+  {
+    "title": "Test tour: three neighbourhoods",
+    "title_zh": "測試導覽：三個社區",
+    "intro": "A three-stop test tour. Replace it with a real one later.",
+    "stops": ["Apliu Street", "Tin Hau Temple", "Graham Street Market"]
+  }
+]
