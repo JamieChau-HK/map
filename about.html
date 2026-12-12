@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" class="lang-en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About · City Cultures: Hong Kong 城市文化地圖</title>
+<meta name="description" content="About City Cultures: Hong Kong, a map made by students of CUS3322 City Cultures, Department of Cultural Studies, Lingnan University.">
+<script>
+  (function () {
+    var l = 'en';
+    try { l = localStorage.getItem('cc_lang') || ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en'); } catch (e) {}
+    document.documentElement.className = 'lang-' + l;
+    document.documentElement.lang = l === 'zh' ? 'zh-HK' : 'en';
+  })();
+</script>
+<link rel="stylesheet" href="app.css">
+<style>
+  html.lang-en [data-lang="zh"], html.lang-zh [data-lang="en"] { display: none !important; }
+  .about p, .about li { font-size: 16px; line-height: 1.6; }
+  .about ul { padding-left: 20px; margin: 8px 0; }
+  .about li { margin: 6px 0; }
+  .about h3 { margin-top: 20px; }
+  .credit-year { margin-top: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span data-lang="en">About this map</span><span data-lang="zh">關於本地圖</span></h1>
+  <a href="./"><span data-lang="en">← Back to map</span><span data-lang="zh">← 返回地圖</span></a>
+</header>
+<main class="about">
+  <div class="tabs" role="group" aria-label="Language 語言">
+    <button type="button" id="langEN">English</button>
+    <button type="button" id="langZH">中文</button>
+  </div>
+
+  <section class="box">
+    <div data-lang="en">
+      <h2>City Cultures: Hong Kong</h2>
+      <p>A living map of everyday Hong Kong: its markets, temples, shop signs and street sounds, and the people who keep them going.</p>
+      <p>It is designed for students' learning in <strong>CUS3322 City Cultures</strong>, a course offered by the Department of Cultural Studies, Lingnan University. The places, stories, sound clips and 360° views are created first by students from their fieldwork, and in time by the wider public too. Each cohort adds a new layer, so the map grows year after year.</p>
+    </div>
+    <div data-lang="zh">
+      <h2>城市文化地圖</h2>
+      <p>這是一幅記錄香港城市文化的互動地圖，涵蓋街市、廟宇、招牌、街頭聲音，以及在其中生活和工作的人。</p>
+      <p>本網站是嶺南大學文化研究系「CUS3322 城市文化」課程的學習平台。地圖上的地點、故事、聲音和 360 度全景相片，先由修讀本課程的同學透過田野考察製作，日後亦會開放予公眾一同參與。每屆同學都會為地圖加添新內容，讓它年復一年地成長。</p>
+    </div>
+  </section>
+
+  <section class="box">
+    <div data-lang="en">
+      <h2>How to use the map</h2>
+      <ul>
+        <li>Tap a coloured pin to open its page, with photos, writing, sound clips and, for some places, a 360° view you can look around in.</li>
+        <li>Use the bar at the top to filter by neighbourhood or theme, or search for a street, place or topic.</li>
+        <li><strong>Tours</strong> guide you through a sequence of places, stop by stop. Turn on <strong>Show my location</strong> (the arrow button) to see how far you are from the next stop.</li>
+        <li><strong>Games</strong> has interactive stories written by students, where you choose what happens next.</li>
+        <li>Every place, neighbourhood and tour has a <strong>Share</strong> button for sending a link straight to it.</li>
+        <li>Switch between English and 中文 at the top of the map.</li>
+      </ul>
+    </div>
+    <div data-lang="zh">
+      <h2>如何使用地圖</h2>
+      <ul>
+        <li>點選彩色圖釘，即可查看該地點的相片、文字、聲音，部分地點更有可自由轉動的 360° 環迴影像。</li>
+        <li>利用頂部的選項按社區或主題篩選，或搜尋街道、地點及題目。</li>
+        <li>「<strong>導覽</strong>」會帶你逐站遊覽一系列地點。開啟「<strong>顯示我的位置</strong>」（箭嘴按鈕），便可知道自己與下一站的距離。</li>
+        <li>「<strong>遊戲</strong>」收錄同學創作的互動故事，由你決定故事的發展。</li>
+        <li>每個地點、社區及導覽都設有「<strong>分享</strong>」按鈕，方便你直接傳送連結。</li>
+        <li>你可在地圖頂部切換 English 及中文。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="box">
+    <div data-lang="en">
+      <h2>How to contribute</h2>
+      <p>Students in CUS3322 add places, neighbourhood introductions, stories and tours from their fieldwork through the <a href="contribute.html">Contribute</a> page. The course team checks every submission before it appears on the map. We plan to open contributions to the wider public in future.</p>
+    </div>
+    <div data-lang="zh">
+      <h2>如何參與</h2>
+      <p>修讀 CUS3322 的同學可透過「<a href="contribute.html">投稿</a>」頁面，根據田野考察新增地點、社區介紹、故事及導覽。所有投稿均經課程團隊審核後才會在地圖上公開。我們日後計劃開放予公眾參與。</p>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2><span data-lang="en">Credits</span><span data-lang="zh">鳴謝</span></h2>
+    <p data-lang="en"><strong>Course:</strong> CUS3322 City Cultures, Department of Cultural Studies, Lingnan University.<br>
+      <strong>Map data:</strong> Map from Lands Department, HKSAR Government.<br>
+      <strong>Built with:</strong> Leaflet, Pannellum, Supabase and GitHub Pages.</p>
+    <p data-lang="zh"><strong>課程：</strong>嶺南大學文化研究系「CUS3322 城市文化」<br>
+      <strong>地圖資料：</strong>香港特別行政區政府地政總署<br>
+      <strong>技術：</strong>Leaflet、Pannellum、Supabase 及 GitHub Pages</p>
+    <h3><span data-lang="en">Contributors</span><span data-lang="zh">投稿者</span></h3>
+    <div id="credits"><p class="muted"><span data-lang="en">Loading…</span><span data-lang="zh">載入中…</span></p></div>
+  </section>
+
+  <section class="box" id="privacy">
+    <div data-lang="en">
+      <h2>Privacy and consent</h2>
+      <p>Please read this before contributing.</p>
+      <h3>What is public</h3>
+      <p>Everything approved for the map is public on the internet: places, captions, photos, sound clips, 360° images, neighbourhood introductions, stories, tours and the credits that go with them.</p>
+      <h3>What we collect from contributors</h3>
+      <p>To sign in, contributors give an email address and a password. Passwords are handled by our database service and are never visible to the course team. We also store what you submit and when. Your email address is visible only to the course instructor and teaching assistants, and is never shown on the public map.</p>
+      <h3>Consent and copyright</h3>
+      <p>Contributors must have permission from anyone who can be identified in their work, including faces, voices and names, and must take extra care with vulnerable people. Only upload your own material or openly licensed material, and credit it. Contributors should follow the Personal Data (Privacy) Ordinance (Cap. 486).</p>
+      <h3>Photos and location</h3>
+      <p>Photos uploaded through the Contribute page are resized automatically, which also removes hidden location data from the file. The <strong>Show my location</strong> button works only in your browser: your location is not sent to us or stored.</p>
+      <h3>Where data is kept</h3>
+      <p>Submissions and media are stored with Supabase, on servers in Singapore. The website is hosted on GitHub Pages, and the map images come from the Lands Department. Like any website, these services receive standard technical information such as your IP address. This site uses no advertising or tracking cookies. Your browser remembers only your language choice, whether you have seen the welcome message and, if you sign in, that you are signed in.</p>
+      <h3>Corrections and removal</h3>
+      <p>To correct or remove something, including anything about you, email leungchau@ln.edu.hk. We will review requests as soon as possible.</p>
+    </div>
+    <div data-lang="zh">
+      <h2>私隱及同意聲明</h2>
+      <p>投稿前請細閱以下內容。</p>
+      <h3>公開內容</h3>
+      <p>所有經審批並在地圖上發布的內容均會在互聯網上公開，包括地點、說明文字、相片、聲音、360° 影像、社區介紹、故事、導覽及相關鳴謝。</p>
+      <h3>我們向投稿者收集的資料</h3>
+      <p>投稿者登入時需提供電郵地址及密碼。密碼由資料庫服務處理，課程團隊無法查看。我們亦會儲存你提交的內容及提交時間。你的電郵地址只有課程導師及助教可以查看，不會在公開地圖上顯示。</p>
+      <h3>同意及版權</h3>
+      <p>投稿者須取得作品中所有可被辨認人士的同意（包括樣貌、聲音及姓名），並須特別照顧弱勢人士。請只上載自己創作或採用開放授權的材料，並註明出處。投稿者應遵守《個人資料（私隱）條例》（第 486 章）。</p>
+      <h3>相片及位置</h3>
+      <p>經投稿頁上載的相片會自動縮小，同時移除檔案內隱藏的位置資料。「顯示我的位置」功能只在你的瀏覽器內運作，你的位置不會傳送給我們，亦不會被儲存。</p>
+      <h3>資料存放地點</h3>
+      <p>投稿內容及媒體檔案存放於 Supabase 位於新加坡的伺服器。本網站由 GitHub Pages 託管，地圖圖像來自地政總署。與所有網站一樣，這些服務會收到一般技術資料，例如你的 IP 位址。本網站沒有使用廣告或追蹤 Cookie；你的瀏覽器只會記住你選擇的語言、是否已看過歡迎訊息，以及（如你已登入）你的登入狀態。</p>
+      <h3>更正及移除</h3>
+      <p>如需更正或移除任何內容（包括與你有關的內容），請電郵至 leungchau@ln.edu.hk。我們會盡快處理。</p>
+    </div>
+  </section>
+
+  <p class="muted"><span data-lang="en">Last updated December 2026</span><span data-lang="zh">最後更新：2026 年 12 月</span></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db = supabase.createClient('https://jspmuqzuwivmrduiiywb.supabase.co', 'sb_publishable_WT3BjzYH1lHFEW6nt456_w_N9qAgNrd');
+const $ = id => document.getElementById(id);
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Language
+function setLang(l) {
+  document.documentElement.className = 'lang-' + l;
+  document.documentElement.lang = l === 'zh' ? 'zh-HK' : 'en';
+  try { localStorage.setItem('cc_lang', l); } catch (e) {}
+  $('langEN').classList.toggle('active', l === 'en');
+  $('langZH').classList.toggle('active', l === 'zh');
+}
+$('langEN').onclick = () => setLang('en');
+$('langZH').onclick = () => setLang('zh');
+setLang(document.documentElement.classList.contains('lang-zh') ? 'zh' : 'en');
+
+// Contributors, grouped by the year their work was added
+async function loadCredits() {
+  const [pl, md] = await Promise.all([
+    db.from('places').select('credit,created_at'),
+    db.from('modules').select('credit,created_at')
+  ]);
+  if (pl.error || md.error) { $('credits').innerHTML = '<p class="muted">—</p>'; return; }
+  const years = {};
+  [...pl.data, ...md.data].forEach(x => {
+    const y = new Date(x.created_at).getFullYear();
+    if (!years[y]) years[y] = { count: 0, credits: new Set() };
+    years[y].count++;
+    if (x.credit && x.credit.trim()) years[y].credits.add(x.credit.trim());
+  });
+  const list = Object.keys(years).sort((a, b) => b - a);
+  if (!list.length) {
+    $('credits').innerHTML = '<p class="muted"><span data-lang="en">Credits will appear here as students add their work.</span><span data-lang="zh">同學加入作品後，鳴謝名單會在此顯示。</span></p>';
+    return;
+  }
+  $('credits').innerHTML = list.map(y => {
+    const c = [...years[y].credits].sort();
+    return `<div class="credit-year">
+      <strong><span data-lang="en">Added in ${y}</span><span data-lang="zh">${y} 年加入</span></strong>
+      <span class="muted"> · <span data-lang="en">${years[y].count} items</span><span data-lang="zh">${years[y].count} 項內容</span></span>
+      ${c.length ? `<ul>${c.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    </div>`;
+  }).join('');
+}
+loadCredits();
+</script>
+</body>
+</html>
